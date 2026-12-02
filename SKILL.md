@@ -229,7 +229,9 @@ Give three code blocks, Title, Description and Tags, ready to paste.
 | Sandwich in Space | 65% | 0:39 / 1:05 | — |
 | Constellation Urion | 49% | 0:29 / 0:48 | stalled at ~60 |
 | Apollo 12 Lightning | 72.4% | 0:43 / 0:59 | 836 in 8 h, +1 sub |
+| NASA $400 Fine (Skylab, Hindi) | 58.2% | 0:46 / 0:48 | 895 in 11 h, 0 subs, "nasa stories" search |
 
+- **Lesson from Skylab:** viewers who stayed watched about 96% of it, so the story held; the loss is in the first second. That video's frame 0 was a calm handover with no action. Open on motion or impact instead (fireball, crash, bolt).
 - **Advice to give:**
   - Keep the hook formula and the loop.
   - Aim for 35-45 s.
