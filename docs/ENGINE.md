@@ -50,6 +50,10 @@ Ready-made looks to copy: `DAY`, `NIGHT` and `ROOM` in `videos/skylab/story.js`,
 | Saturn V pad | `(-250, 0, -250)` | Saturn V + red tower, smoke, flames, rain, clouds, lightning (`stormAt`), VIP stand at pad+(40,0,170) | apollo12 |
 | Outback town | `(700, 0, 0)` (`OX`) | Red dirt, a debris chunk at OX+1.5/OZ-2.5, a road and houses to -z, "WELCOME TO ESPERANCE" sign at (OX+6, OZ-34), gum trees, meteors (`meteorsAt`) | skylab |
 | Moon | `x = 9000` (`MX`) | Regolith, Earth in the sky, lunar module at MX-10 (`w.lm`) | apollo12 |
+| Mars globe | centre `(12000, -400, 0)`, r 360 | Textured Mars, orange halo (hidden automatically when the camera is inside it), crater detail layer for close shots (`w.mars.detail`), altitude rings 80 km / 57 km (`w.alt`). Put the probe path in the z = 0 plane: `MC + (360+alt)(cos θ, sin θ, 0)` | mars-orbiter |
+| Mars surface (dusk) | `(14000, 0, 0)` | Butterscotch dirt, rocks, mesas, hills; blue-dusk sky preset `DUSK` in the story; `meteorsAt` streaks work here | mars-orbiter |
+| Probe (Mars Climate Orbiter) | anywhere (`w.mco`) | Gold box, single solar wing (`unfold`), dish, thruster `jet`, re-entry `fire` with plume along `trail` | mars-orbiter |
+| Team rooms | `z = 3600`, x = 160 / 200 / 240 / 280 | 160 clean room (probe stand, "POUNDS & INCHES" board), 200 navigation room ("METRIC" board, wall screen `w.navScreen`), 240 lesson room ("ALWAYS CHECK YOUR UNITS!"), 280 dark void with two giant rulers (`w.rulers`) | mars-orbiter |
 
 To make a new place, add a block of geometry to `main.js` before `// ---------------- props`, at its own far-away coordinates. Build it with `tbox(min,max,mat,tile,{ink})`, `mk(geo, mat, pos, {rot, ink, parent})`, `plane(w,h,mat,pos,rot)`, `toon({color|map})`, `basic({...})`, `canvasTex(w,h,(g)=>{draw})`, `RNG(seed)`. Then read your switches from `worldAt` inside `renderFrame`.
 
@@ -59,6 +63,7 @@ To make a new place, add a block of geometry to `main.js` before `// -----------
 - **Space:** `sunGlow`, `realStar:{pos,size,op}`, `dashes` (planned-path dashes), `sky:{pos,rot,scale,glow,trail,breakup,tag}` (Skylab).
 - **Insert, Moon and outback:** `gauge:{crazy}`, `lm:{y,fire,dust,tilt}`, `night` (lit house windows), `noChunk`.
 - **Interiors:** `year`, `noBoard`, `jar`, `bills`, `stamp`.
+- **Mars:** `mars:{pos,scale,spin,detail}` (also usable as a small far planet: `scale: 0.12-0.17`), `mco:{pos,rot,scale,unfold,jet,fire,trail}`, `alt:{r80,r57,l80,l57,l80s,l57s}` (ring opacity, label positions and sizes), `paths:{pos,k,kr,bend}` (green planned vs red actual dashes), `price:{pos,s,rot}` ($125 MILLION tag), `offSign:{pos,s,rot}` ("OFF BY 4.45x"), `rulers:{k,bounce}`, `navScreen: 'ok' | 'lost'`.
 - **Sandwich legacy:** `stamp`, `steps`, `shuttle`, `orbiter`, `orbiterX`.
 
 ## Characters (`actorsAt`)
@@ -76,6 +81,7 @@ To make a new place, add a block of geometry to `main.js` before `// -----------
   - Mission Control: `ctrl1-3`, `capcom`, `fd` (flight director), `eng` (young engineer).
   - Skylab story: `officer` (bush hat), `nasaA`, `nasaB`, `local1`, `local2` (kid), `host` (radio).
   - Spectators: `pres`, `guard`, `spec1`, `spec2`.
+  - Mars Orbiter: `builder` and `builder2` (yellow hard hat, coverall), `nav` (navigator, headset), `prof` (teacher).
   - Sandwich: `king`, `strong1-3`, `hero`, `heroGen`, `young`, `gus`, `youngMoon`, `young81`, `cook`, `sen1-3`, `official`.
   - Add new ones in `chars.js` `OUTFITS` (keys: `body, biz, tie, coverall, accent, head: bald|headset|bush|cap|helmet|general|chef|crown|astro, hat, glasses, moustache, build: normal|strong|kid`).
 - **Arm poses:** `hang flex up hold hold2 reach point clap shrug salute fall hipL thumb shh eat pocket tube give gavel float stop scope show umb cheer hand`.

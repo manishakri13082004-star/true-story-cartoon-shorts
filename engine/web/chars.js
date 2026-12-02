@@ -39,6 +39,10 @@ export const OUTFITS = {
   guard:  { body: '#1d2026', biz: true, tie: '#1d2026', head: 'bald', glasses: true, build: 'strong' },
   spec1:  { body: '#c8a23a', biz: true, tie: '#c8a23a', head: 'bald', build: 'normal' },
   spec2:  { body: '#6a4a8a', biz: true, tie: '#6a4a8a', head: 'bald', moustache: true, build: 'normal' },
+  builder:{ body: '#e9eef6', coverall: true, accent: '#f2c14e', head: 'cap', hat: '#f2c14e', build: 'strong', moustache: true },
+  builder2:{ body: '#e9eef6', coverall: true, accent: '#3a7fe0', head: 'cap', hat: '#f2c14e', glasses: true, build: 'normal' },
+  nav:    { body: '#cfe3f7', biz: true, tie: '#3a7fe0', head: 'headset', build: 'normal' },
+  prof:   { body: '#7a5a3a', biz: true, tie: '#f2c14e', head: 'bald', glasses: true, moustache: true, build: 'normal' },
 };
 const BUILD = {
   normal: { hr: 92, hy: 150, t0: 238, t1: 430, tw: 62 },
@@ -142,7 +146,7 @@ function headgear(g, o, hx, hy, r, back, t) {
       g.strokeStyle = shadeCol(col, 0.72); g.lineWidth = 4; g.beginPath(); g.moveTo(hx, hy - rr * 0.98); g.quadraticCurveTo(hx + 30 * s, hy - rr - 80 * s, hx + 95 * s + sw, hy - rr - 45 * s); g.stroke();
     }
     g.beginPath(); g.moveTo(hx - rr, y0); g.arc(hx, y0, rr, Math.PI, 0); g.closePath();
-    g.fillStyle = o.head === 'general' ? '#c9ced6' : '#b9c0c9'; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
+    g.fillStyle = o.head === 'general' ? '#c9ced6' : (o.head === 'cap' && o.hat) || '#b9c0c9'; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
     g.save(); g.beginPath(); g.moveTo(hx - rr, y0); g.arc(hx, y0, rr, Math.PI, 0); g.closePath(); g.clip();
     g.fillStyle = '#8f97a3'; g.beginPath(); g.arc(hx + rr * 0.35, y0 + rr * 0.1, rr * 0.9, 0, 7); g.globalAlpha = 0.45; g.fill(); g.globalAlpha = 1;
     g.fillStyle = '#ffffff'; g.globalAlpha = 0.55; g.beginPath(); g.ellipse(hx - rr * 0.45, y0 - rr * 0.55, rr * 0.18, rr * 0.1, -0.6, 0, 7); g.fill(); g.globalAlpha = 1;

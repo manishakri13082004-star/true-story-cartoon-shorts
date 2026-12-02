@@ -1,0 +1,92 @@
+{
+  "title": "NASA Burned Up Its Own Spacecraft… Because of Inches (Mars Climate Orbiter)",
+  "lang": "en",
+  "voice": "voice.mp3",
+  "fps": 25,
+  "oov": {},
+  "hook": [
+    {
+      "text": "INCHES vs METERS",
+      "start": 0,
+      "end": 2.9
+    },
+    {
+      "text": "= $125 MILLION!",
+      "start": 1.0,
+      "end": 2.9,
+      "color": "white",
+      "marginV": 240
+    }
+  ],
+  "highlight": [
+    "nasa",
+    "burned",
+    "inches",
+    "meters",
+    "$125",
+    "million",
+    "1998",
+    "mars",
+    "perfect",
+    "earth",
+    "pounds",
+    "metric",
+    "4.5x",
+    "nobody",
+    "1999",
+    "80",
+    "57",
+    "never",
+    "fireworks",
+    "teaches"
+  ],
+  "display": [
+    [
+      [
+        "a",
+        "hundred",
+        "twenty-five",
+        "million",
+        "dollars"
+      ],
+      "$125 million"
+    ],
+    [
+      [
+        "nineteen",
+        "ninety-eight"
+      ],
+      "1998"
+    ],
+    [
+      [
+        "nineteen",
+        "ninety-nine"
+      ],
+      "1999"
+    ],
+    [
+      [
+        "four",
+        "and",
+        "a",
+        "half",
+        "times"
+      ],
+      "4.5x"
+    ],
+    [
+      [
+        "eighty"
+      ],
+      "80"
+    ],
+    [
+      [
+        "fifty-seven"
+      ],
+      "57"
+    ]
+  ],
+  "max_chars": 17
+}

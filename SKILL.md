@@ -12,6 +12,7 @@ description: Make this channel's vertical 3D cartoon Shorts of weird true (mostl
   - **Constellation Urion:** frozen urine dumps looked like stars.
   - **Apollo 12 Lightning Twice:** "Try SCE to AUX".
   - **NASA's $400 littering fine:** Skylab fell on Esperance (Hindi).
+  - **Mars Climate Orbiter:** NASA lost a $125 million probe to a pounds-vs-metric mix-up (English).
 - Two languages: English and Hindi. The audience is mostly in India, so avoid words like "beef" in scripts and metadata.
 - The owner writes in Hinglish (Roman Hindi). Reply in short, simple Hinglish. Put anything the owner will paste somewhere (scripts, AI Studio instructions, title, description, tags) in separate code blocks, so each has a copy button.
 - The owner records the voiceover in **Google AI Studio** (text-to-speech) and uploads a WAV. You cannot hear audio, so all timing comes from the script text plus the audio file (see 4.2).

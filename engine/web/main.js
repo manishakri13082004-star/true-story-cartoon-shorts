@@ -826,6 +826,158 @@ function placeTown(f, w) {
   onAirFace.material.color.set((f % 30) < 22 ? '#ffffff' : '#aa7777');
 }
 
+// ================= MARS CLIMATE ORBITER: probe, Mars globe + altitude rings, Mars surface, team rooms, unit rulers =================
+// World flags (all default off): w.mars {pos, scale, spin}, w.mco {pos, rot, scale, unfold, jet, fire, trail}, w.alt {r80, r57, l80, l57},
+// w.paths {pos, k, kr, bend}, w.price {pos, s, rot}, w.offSign {pos, s, rot}, w.rulers {k, bounce}, w.navScreen 'ok'|'lost'|'drift'
+const MSX = 12000, MR = 360;                 // Mars globe centre (MSX, -400, 0), radius MR; probe path lives in the z = 0 plane
+const MSF = 14000;                           // Mars surface set, ground y = 0
+const marsTex = canvasTex(1024, 512, (g, w, h) => {
+  g.fillStyle = '#c4622f'; g.fillRect(0, 0, w, h); const r = RNG(4242);
+  for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${(118 + r() * 30) | 0},${(44 + r() * 18) | 0},24,${0.25 + r() * 0.3})`; g.beginPath(); g.ellipse(r() * w, h * 0.15 + r() * h * 0.7, 30 + r() * 110, 10 + r() * 40, r() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 45; i++) { g.fillStyle = `rgba(236,152,92,${0.2 + r() * 0.3})`; g.beginPath(); g.ellipse(r() * w, h * 0.1 + r() * h * 0.8, 20 + r() * 70, 8 + r() * 26, r() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 90; i++) { const x = r() * w, y = h * 0.12 + r() * h * 0.76, s = 3 + r() * 14; g.strokeStyle = 'rgba(90,35,20,0.6)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, s, 0, 7); g.stroke(); g.fillStyle = 'rgba(240,170,110,0.35)'; g.beginPath(); g.arc(x - 1, y - 1, s * 0.7, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(80,30,18,0.75)'; g.lineWidth = 8; g.beginPath(); g.moveTo(w * 0.3, h * 0.52); g.bezierCurveTo(w * 0.4, h * 0.47, w * 0.5, h * 0.56, w * 0.64, h * 0.5); g.stroke();
+  g.fillStyle = '#f4efe8'; g.fillRect(0, 0, w, h * 0.05); g.fillRect(0, h * 0.955, w, h * 0.05);
+  for (let x = 0; x < w; x += 16) { g.beginPath(); g.ellipse(x, h * 0.05, 14, 6 + r() * 10, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x, h * 0.955, 14, 5 + r() * 8, 0, 0, 7); g.fill(); }
+});
+const marsG = new THREE.Group(); marsG.position.set(MSX, -400, 0); scene.add(marsG); marsG.visible = false;
+const marsBall = new THREE.Mesh(new THREE.SphereGeometry(MR, 128, 64), toon({ map: marsTex })); marsBall.receiveShadow = false; marsG.add(marsBall);
+const marsAtm = new THREE.Mesh(new THREE.SphereGeometry(MR * 1.05, 96, 48), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
+  fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float k = pow(clamp(1.0 + dot(vN, vV), 0.0, 1.0), 3.0); gl_FragColor = vec4(vec3(1.0,0.5,0.25)*k*1.3, 1.0); }' }));
+marsG.add(marsAtm);
+const mDetailTex = canvasTex(256, 256, (g) => { const r = RNG(4343);
+  for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 256, s = 4 + r() * 18; g.strokeStyle = 'rgba(95,36,18,0.55)'; g.lineWidth = 2 + s * 0.12; g.beginPath(); g.arc(x, y, s, 0, 7); g.stroke(); g.fillStyle = 'rgba(245,170,110,0.28)'; g.beginPath(); g.arc(x - s * 0.15, y - s * 0.15, s * 0.75, 0, 7); g.fill(); }
+  for (let i = 0; i < 140; i++) { g.fillStyle = r() < 0.5 ? `rgba(90,34,16,${0.25 + r() * 0.3})` : `rgba(240,160,100,${0.25 + r() * 0.3})`; g.beginPath(); g.ellipse(r() * 256, r() * 256, 1 + r() * 4, 1 + r() * 2.5, r() * 3, 0, 7); g.fill(); } });
+mDetailTex.wrapS = mDetailTex.wrapT = THREE.RepeatWrapping; mDetailTex.repeat.set(300, 150);
+const marsDetail = new THREE.Mesh(new THREE.SphereGeometry(MR + 0.12, 256, 128), toon({ map: mDetailTex, transparent: true, depthWrite: false })); marsDetail.visible = false; marsG.add(marsDetail);
+const ringMat = (c) => basic({ color: c, transparent: true, opacity: 0.9, fog: false, depthWrite: false });
+const ring80 = new THREE.Mesh(new THREE.TorusGeometry(MR + 16, 0.32, 6, 900), ringMat('#4fe08a')); marsG.add(ring80);
+const ring57 = new THREE.Mesh(new THREE.TorusGeometry(MR + 11.4, 0.32, 6, 900), ringMat('#ff4a3a')); marsG.add(ring57);
+const tagLabel = (txt, col) => { const t = canvasTex(512, 136, (g) => { g.fillStyle = 'rgba(10,12,22,0.82)'; g.beginPath(); g.roundRect(4, 4, 504, 128, 30); g.fill(); g.strokeStyle = col; g.lineWidth = 9; g.stroke(); g.fillStyle = col; g.textAlign = 'center'; g.font = '66px "Archivo Black"'; g.fillText(txt, 256, 92); });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.266), basic({ map: t, transparent: true, depthWrite: false, fog: false })); m.renderOrder = 8; scene.add(m); m.visible = false; return m; };
+const lab80 = tagLabel('SAFE: 80 KM', '#4fe08a'), lab57 = tagLabel('57 KM !', '#ff5a4a');
+
+// --- the probe: gold box, one long solar wing (asymmetric, like the real one), dish, thrusters ---
+const foilTex = canvasTex(256, 256, (g) => { g.fillStyle = '#d9a63a'; g.fillRect(0, 0, 256, 256); const r = RNG(808); for (let i = 0; i < 70; i++) { g.strokeStyle = r() < 0.5 ? 'rgba(255,232,150,0.6)' : 'rgba(140,92,26,0.55)'; g.lineWidth = 2 + r() * 3; g.beginPath(); g.moveTo(r() * 256, r() * 256); g.lineTo(r() * 256, r() * 256); g.stroke(); } });
+const foilMat = toon({ map: foilTex });
+const cellTex = canvasTex(128, 512, (g) => { g.fillStyle = '#22397a'; g.fillRect(0, 0, 128, 512); g.strokeStyle = '#a9c0f0'; g.lineWidth = 2; for (let x = 0; x <= 128; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); } for (let y = 0; y <= 512; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); } });
+const mco = new THREE.Group(); scene.add(mco); mco.visible = false;
+mk(new THREE.BoxGeometry(2.0, 1.7, 1.7), foilMat, [0, 0, 0], { parent: mco, ink: 0.04 });
+mk(new THREE.BoxGeometry(2.06, 0.12, 1.76), M.white, [0, 0.9, 0], { parent: mco, ink: 0.02 });
+mk(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 8), M.metal, [0.25, 1.35, 0], { parent: mco, ink: 0.01 });
+mk(new THREE.SphereGeometry(0.95, 24, 10, 0, Math.PI * 2, 0, 0.95), toon({ color: '#f4f4f0', side: THREE.DoubleSide }), [0.25, 2.55, 0], { parent: mco, rot: [Math.PI, 0, 0], ink: 0 });
+mk(cylG(0.2, 0.48, 0.75, 16, 1), M.dark, [-1.38, 0, 0], { parent: mco, rot: [0, 0, -Math.PI / 2], ink: 0.02 });
+for (const [y, z] of [[-0.62, 0.62], [-0.62, -0.62], [0.62, 0.62], [0.62, -0.62]]) mk(cylG(0.05, 0.12, 0.26, 8, 1), M.dark, [-1.1, y, z], { parent: mco, rot: [0, 0, -Math.PI / 2], ink: 0.01 });
+mk(new THREE.BoxGeometry(0.5, 0.4, 0.42), M.white, [0.75, -0.98, 0.35], { parent: mco, ink: 0.015 });
+const mcoWing = new THREE.Group(); mcoWing.position.set(0, 0, -0.86); mco.add(mcoWing);
+mk(new THREE.BoxGeometry(0.12, 0.12, 1.2), M.metal, [0, 0, -0.6], { parent: mcoWing, ink: 0.01 });
+mk(new THREE.BoxGeometry(2.2, 0.08, 5.6), toon({ map: cellTex }), [0, 0, -4.0], { parent: mcoWing, ink: 0.02 });
+const jetMat = basic({ color: '#cfe9ff', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const mcoJet = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.2, 12, 1, true), jetMat); mcoJet.rotation.z = Math.PI / 2; mcoJet.position.set(-1.85, 0.62, 0.62); mco.add(mcoJet);
+// fire while it burns: glow, bow shock, two plume cones, sparks
+const mcoGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, color: '#ffb070' })); mcoGlow.renderOrder = 6; scene.add(mcoGlow);
+const mcoShock = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), basic({ color: '#ff9a4a', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); mcoShock.renderOrder = 5; scene.add(mcoShock);
+const mcoPlumeO = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 24, 1, true), basic({ color: '#ff7a2a', transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); mcoPlumeO.renderOrder = 5; scene.add(mcoPlumeO);
+const mcoPlumeI = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 24, 1, true), basic({ color: '#ffe08a', transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); mcoPlumeI.renderOrder = 5; scene.add(mcoPlumeI);
+const mcoSparks = Array.from({ length: 18 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, color: '#ffc080' })); m.renderOrder = 6; scene.add(m); return m; });
+
+// --- planned (green) vs actual (red) path dashes ---
+const NPD = 40, pathG = new THREE.Group(); scene.add(pathG); pathG.visible = false;
+const dashG = Array.from({ length: NPD }, (_, i) => mk(new THREE.BoxGeometry(0.75, 0.14, 0.14), basic({ color: '#4fe08a', fog: false }), [i * 1.2, 0, 0], { parent: pathG, ink: 0, cast: false }));
+const dashR = Array.from({ length: NPD }, (_, i) => mk(new THREE.BoxGeometry(0.75, 0.14, 0.14), basic({ color: '#ff4a3a', fog: false }), [i * 1.2, 0, 0], { parent: pathG, ink: 0, cast: false }));
+
+// --- signs: price tag, "off by 4.45x" ---
+const hangSign = (draw, w, h, col) => { const g = new THREE.Group(); scene.add(g); g.visible = false;
+  mk(new THREE.BoxGeometry(w, h, 0.05), toon({ color: col }), [0, 0, 0], { parent: g, ink: 0.015 });
+  plane(w * 0.97, h * 0.95, basic({ map: canvasTex(512, Math.round(512 * h / w), draw) }), [0, 0, 0.03], [0, 0, 0], { parent: g });
+  mk(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), M.dark, [0, h / 2 + 0.45, 0], { parent: g, ink: 0 }); return g; };
+const priceTag = hangSign((g, w, h) => { g.fillStyle = '#f2c14e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1d2026'; g.lineWidth = 14; g.strokeRect(10, 10, w - 20, h - 20);
+  g.fillStyle = '#1d2026'; g.textAlign = 'center'; g.font = '52px "Archivo Black"'; g.fillText('PRICE', w / 2, 82); g.font = '150px "Archivo Black"'; g.fillText('$125', w / 2, 220); g.font = '64px "Archivo Black"'; g.fillText('MILLION', w / 2, 292); }, 1.6, 0.96, '#f2c14e');
+const offSign = hangSign((g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d4202a'; g.lineWidth = 16; g.strokeRect(10, 10, w - 20, h - 20);
+  g.fillStyle = '#1d2026'; g.textAlign = 'center'; g.font = '60px "Archivo Black"'; g.fillText('OFF BY', w / 2, 92); g.fillStyle = '#d4202a'; g.font = '150px "Archivo Black"'; g.fillText('4.45x', w / 2, 240); }, 1.6, 0.96, '#ffffff');
+
+// --- Mars surface at dusk (MSF, 0, 0) ---
+const mdirt = canvasTex(512, 512, (g) => { g.fillStyle = '#b4582e'; g.fillRect(0, 0, 512, 512); const r = RNG(612);
+  for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(120,52,28,${0.25 + r() * 0.25})`; g.beginPath(); g.ellipse(r() * 512, r() * 512, 20 + r() * 40, 8 + r() * 14, r() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 120; i++) { const x = r() * 512, y = r() * 512, s = 3 + r() * 6; g.fillStyle = '#6a2e18'; g.beginPath(); g.ellipse(x + 1, y + 2, s, s * 0.6, 0, 0, 7); g.fill(); g.fillStyle = '#d58a5c'; g.beginPath(); g.ellipse(x, y, s, s * 0.6, r(), 0, 7); g.fill(); } });
+mdirt.wrapS = mdirt.wrapT = THREE.RepeatWrapping; mdirt.repeat.set(50, 50);
+mk(new THREE.PlaneGeometry(700, 700), toon({ map: mdirt }), [MSF, 0.02, 0], { rot: [-Math.PI / 2, 0, 0], recv: true, cast: false, ink: 0 });
+{ const r = RNG(733), rockM = toon({ color: '#7e3a22' }), mesaM = toon({ color: '#9a4a2a' });
+  for (let i = 0; i < 46; i++) { const s = 0.25 + r() * 1.3, a = r() * 6.28, d = 4 + r() * 60; mk(new THREE.DodecahedronGeometry(s, 0), rockM, [MSF + Math.cos(a) * d, s * 0.35, -Math.abs(Math.sin(a) * d) + 6], { rot: [r(), r() * 3, r()], ink: 0.02 + s * 0.01 }); }
+  for (let i = 0; i < 7; i++) mk(cylG(14 + r() * 10, 22 + r() * 12, 18 + r() * 14, 9, 6), mesaM, [MSF - 220 + i * 70 + r() * 30, 9, -230 - r() * 60], { ink: 0.25 });
+  for (let i = 0; i < 6; i++) mk(new THREE.SphereGeometry(30 + r() * 20, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon({ color: '#a85230' }), [MSF - 180 + i * 75, 0, -120 - r() * 40], { ink: 0.2 }); }
+
+// --- team rooms (IZ row): build team x 160, navigation team x 200, lesson x 240, ruler void x 280 ---
+room(160, '#e6eef2', '#c9d2d8'); room(200, '#d9d2e8', '#5f5a70'); room(240, '#e8e0cf', '#7a6a58'); room(280, '#2a2140', '#1d1830');
+const wallBoard = (cx, x, y, w, h, draw) => { mk(new THREE.BoxGeometry(w + 0.16, h + 0.16, 0.06), toon({ color: '#6a6f78' }), [cx + x, y, IZ - 5.95], { ink: 0.012 });
+  return plane(w, h, basic({ map: canvasTex(1024, Math.round(1024 * h / w), draw) }), [cx + x, y, IZ - 5.91], [0, 0, 0], {}); };
+const tick = (g, x, y, s, col) => { g.strokeStyle = col; g.lineWidth = s * 0.22; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * 0.35, y + s * 0.35); g.lineTo(x + s, y - s * 0.45); g.stroke(); };
+wallBoard(160, -1.6, 2.45, 4.6, 2.3, (g, w, h) => { g.fillStyle = '#fbfbf6'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2c14e'; g.fillRect(0, 0, w, 110);
+  g.fillStyle = '#1d2026'; g.textAlign = 'center'; g.font = '50px "Archivo Black"'; g.fillText('SPACECRAFT TEAM · COLORADO', w / 2, 74);
+  g.font = '130px "Archivo Black"'; g.fillText('POUNDS', w / 2, 260); g.fillText('& INCHES', w / 2, 390);
+  g.fillStyle = '#f2c14e'; g.fillRect(70, 420, w - 140, 70); g.strokeStyle = '#1d2026'; g.lineWidth = 5; g.strokeRect(70, 420, w - 140, 70);
+  g.fillStyle = '#1d2026'; g.font = '26px "Archivo Black"'; for (let i = 0; i <= 12; i++) { const x = 70 + i * (w - 140) / 12; g.fillRect(x - 2, 420, 4, i % 12 ? 34 : 70); if (i && i < 12) g.fillText(String(i), x, 486); } });
+{ const cx = 160; tbox([cx - 0.5, 0, IZ - 3.9], [cx + 1.7, 0.9, IZ - 2.5], M.metal, 1, { ink: 0.02 }); tbox([cx - 0.7, 0, IZ - 4.1], [cx + 1.9, 0.12, IZ - 2.3], M.dark, 1, { ink: 0.015 }); }
+const navScreenC = document.createElement('canvas'); navScreenC.width = 640; navScreenC.height = 400; const nsG = navScreenC.getContext('2d'); const navScreenT = new THREE.CanvasTexture(navScreenC); navScreenT.colorSpace = THREE.SRGBColorSpace;
+wallBoard(200, -2.3, 2.45, 3.4, 2.1, (g, w, h) => { g.fillStyle = '#fbfbf6'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a7fe0'; g.fillRect(0, 0, w, 120);
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = '50px "Archivo Black"'; g.fillText('NAVIGATION TEAM', w / 2, 58); g.font = '40px "Archivo Black"'; g.fillText('CALIFORNIA', w / 2, 106);
+  g.fillStyle = '#1d2026'; g.font = '170px "Archivo Black"'; g.fillText('METRIC', w / 2, 340); g.font = '110px "Archivo Black"'; g.fillText('N · s', w / 2 - 70, 500); tick(g, w / 2 + 120, 460, 110, '#2f9e4f'); });
+mk(new THREE.BoxGeometry(3.4, 2.1, 0.12), M.black, [200 + 2.0, 2.45, IZ - 5.92], { ink: 0.015 });
+const navScreen = plane(3.2, 1.9, basic({ map: navScreenT }), [200 + 2.0, 2.45, IZ - 5.85], [0, 0, 0], {});
+{ const cx = 200; tbox([cx - 1.5, 0, IZ - 2.6], [cx + 1.5, 0.85, IZ - 1.9], toon({ color: '#8a8f99' }), 1, { ink: 0.02 });
+  for (const x of [-0.8, 0.8]) { mk(new THREE.BoxGeometry(0.9, 0.6, 0.06), M.black, [cx + x, 1.25, IZ - 2.4], { rot: [-0.1, 0, 0], ink: 0.01 }); plane(0.82, 0.52, basic({ color: x < 0 ? '#4fe08a' : '#ffd166' }), [cx + x, 1.25, IZ - 2.36], [-0.1, 0, 0], {}); } }
+let nsKey = '';
+function drawNavScreen(mode, f) { const blink = mode === 'lost' ? (f % 14 < 9) : true, key = mode + (mode === 'lost' ? blink : (f >> 1)); if (key === nsKey) return; nsKey = key; const g = nsG, w = 640, h = 400;
+  if (mode === 'lost') { g.fillStyle = '#1c0606'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ff4a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(30, 300); g.lineTo(610, 300); g.stroke();
+    if (blink) { g.fillStyle = '#ff4a3a'; g.textAlign = 'center'; g.font = '84px "Archivo Black"'; g.fillText('SIGNAL', w / 2, 150); g.fillText('LOST', w / 2, 240); } navScreenT.needsUpdate = true; return; }
+  g.fillStyle = '#0a1830'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,160,220,0.18)'; g.lineWidth = 1; for (let x = 0; x < w; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  const P = (u) => [90 + u * 460, 250 - Math.sin(u * Math.PI) * 120];
+  g.setLineDash([14, 10]); g.strokeStyle = '#4fe08a'; g.lineWidth = 5; g.beginPath(); for (let u = 0; u <= 1.001; u += 0.05) { const [x, y] = P(u); u ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#3a7fe0'; g.beginPath(); g.arc(90, 250, 26, 0, 7); g.fill(); g.fillStyle = '#d0603a'; g.beginPath(); g.arc(550, 250, 22, 0, 7); g.fill();
+  const u = 0.55 + 0.4 * ((f % 200) / 200); const [px, py] = P(u); g.fillStyle = '#ffd166'; g.beginPath(); g.arc(px, py, 9, 0, 7); g.fill();
+  g.fillStyle = '#4fe08a'; g.textAlign = 'center'; g.font = '50px "Archivo Black"'; g.fillText('ON COURSE', w / 2, 360); tick(g, w / 2 + 170, 340, 40, '#4fe08a'); navScreenT.needsUpdate = true; }
+drawNavScreen('ok', 0);
+wallBoard(240, 0, 2.45, 5.0, 2.4, (g, w, h) => { g.fillStyle = '#2f4a3a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c8a86a'; g.lineWidth = 18; g.strokeRect(0, 0, w, h);
+  g.fillStyle = '#f4f1e6'; g.textAlign = 'center'; g.font = '62px "Archivo Black"'; g.fillText('LESSON #1', w / 2, 110); g.font = '92px "Archivo Black"'; g.fillText('ALWAYS CHECK', w / 2, 240); g.fillText('YOUR UNITS!', w / 2, 345);
+  g.font = '54px "Archivo Black"'; g.fillStyle = '#ffd166'; g.fillText('lbf  vs  N', w / 2, 440); });
+{ const cx = 240; tbox([cx - 1.0, 0, IZ - 4.6], [cx + 1.0, 1.05, IZ - 4.0], toon({ color: '#8a5a32' }), 1, { ink: 0.02 }); }
+// ruler void (x 280): two giant rulers slam together
+const rulerTex = (inch) => canvasTex(1024, 180, (g, w, h) => { g.fillStyle = inch ? '#f2c14e' : '#4aa8e0'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d2026';
+  const n = inch ? 12 : 30; for (let i = 0; i <= n; i++) { const x = 20 + i * (w - 40) / n; g.fillRect(x - 2, 0, 4, inch ? (i % 12 ? 52 : 80) : (i % 10 ? 30 : 64)); }
+  g.textAlign = 'center'; g.font = '92px "Archivo Black"'; g.fillText(inch ? 'INCHES' : 'METERS', w / 2, 158); });
+const rulerL = mk(new THREE.BoxGeometry(3.2, 0.6, 0.12), [M.dark, M.dark, M.dark, M.dark, toon({ map: rulerTex(true) }), M.dark], [280, 2.3, IZ - 2.0], { ink: 0.02 });
+const rulerR = mk(new THREE.BoxGeometry(3.2, 0.6, 0.12), [M.dark, M.dark, M.dark, M.dark, toon({ map: rulerTex(false) }), M.dark], [280, 2.3, IZ - 1.86], { ink: 0.02 });
+
+function placeMars(f, w) {
+  const m = w.mars; marsG.visible = !!m;
+  if (m) { marsG.position.set(...(m.pos || [MSX, -400, 0])); marsG.scale.setScalar(m.scale || 1); marsBall.rotation.set(0.25, (m.spin ?? 0.6) + f * 0.0004, 0); marsDetail.rotation.copy(marsBall.rotation); }
+  marsDetail.visible = !!(m && m.detail); marsAtm.visible = !!m && camera.position.distanceTo(marsG.position) > MR * 1.05 * marsG.scale.x + 1;
+  const a = w.alt || {}; ring80.visible = (a.r80 || 0) > 0; ring80.material.opacity = 0.9 * (a.r80 || 0); ring57.visible = (a.r57 || 0) > 0; ring57.material.opacity = 0.9 * (a.r57 || 0);
+  for (const [lab, p, s] of [[lab80, a.l80, a.l80s], [lab57, a.l57, a.l57s]]) { lab.visible = !!p; if (p) { lab.position.set(...p); lab.quaternion.copy(camera.quaternion); lab.scale.setScalar(s || 8); } }
+  const p = w.mco; mco.visible = !!p; mcoGlow.visible = mcoShock.visible = mcoPlumeO.visible = mcoPlumeI.visible = false; mcoSparks.forEach((s) => (s.visible = false)); foilMat.emissive.set('#000000');
+  if (p) { const s = p.scale || 1; mco.position.set(...p.pos); mco.rotation.set(...(p.rot || [0, 0, 0])); mco.scale.setScalar(s); mcoWing.rotation.x = (1 - (p.unfold ?? 1)) * Math.PI / 2 * 0.96;
+    const j = p.jet || 0; mcoJet.visible = j > 0; mcoJet.scale.set(1, Math.max(0.01, j) * (0.85 + 0.2 * Math.sin(f * 2.1)), 1); mcoJet.position.x = -1.25 - 0.6 * Math.max(0.01, j);
+    const fire = p.fire || 0;
+    if (fire > 0) { foilMat.emissive.set('#ff4a12').multiplyScalar(0.55 * fire); const c = mco.position.clone(), tr = V(...(p.trail || [-1, 0.3, 0])).normalize(), fl = 0.92 + 0.1 * Math.sin(f * 1.7) + 0.05 * Math.sin(f * 3.1);
+      mcoGlow.visible = true; mcoGlow.position.copy(c).addScaledVector(tr, -0.3 * s); mcoGlow.scale.setScalar(6 * fire * s * fl); mcoGlow.quaternion.copy(camera.quaternion);
+      mcoShock.visible = true; mcoShock.position.copy(c).addScaledVector(tr, -0.6 * s); mcoShock.quaternion.setFromUnitVectors(V(0, 1, 0), tr.clone().negate()); mcoShock.scale.set(1.6 * s * fl, 1.0 * s * fire, 1.6 * s * fl); mcoShock.material.opacity = 0.28 * fire;
+      const L = 12 * fire * s * fl; mcoPlumeO.visible = mcoPlumeI.visible = true;
+      mcoPlumeO.quaternion.setFromUnitVectors(V(0, 1, 0), tr); mcoPlumeO.scale.set(1.5 * s * fire, L, 1.5 * s * fire); mcoPlumeO.position.copy(c).addScaledVector(tr, L * 0.5);
+      mcoPlumeI.quaternion.copy(mcoPlumeO.quaternion); mcoPlumeI.scale.set(0.8 * s * fire, L * 0.7, 0.8 * s * fire); mcoPlumeI.position.copy(c).addScaledVector(tr, L * 0.35);
+      mcoSparks.forEach((sp, i) => { const r = RNG(900 + i); const u = (r() + f * (0.025 + r() * 0.02)) % 1; sp.visible = true; sp.position.copy(c).addScaledVector(tr, L * (0.15 + 1.0 * u)).add(V((r() - 0.5) * 2 * s * u, (r() - 0.5) * 2 * s * u, (r() - 0.5) * 2 * s * u));
+        sp.scale.setScalar(s * fire * (1.5 - u) * 1.6); sp.quaternion.copy(camera.quaternion); }); } }
+  const pa = w.paths; pathG.visible = !!pa;
+  if (pa) { pathG.position.set(...pa.pos); pathG.rotation.set(...(pa.rot || [0, 0, 0]));
+    dashG.forEach((d, i) => (d.visible = i < (pa.k || 0) * NPD && i % 2 === 0));
+    dashR.forEach((d, i) => { const u = i / NPD, b = pa.bend || 0; d.visible = i < (pa.kr || 0) * NPD && i % 2 === 0; d.position.set(i * 1.2, -b * u * u * 12, 0); d.rotation.z = -Math.atan(b * 2 * u * 12 / (NPD * 1.2)); }); }
+  for (const [sg, k] of [[priceTag, w.price], [offSign, w.offSign]]) { sg.visible = !!k; if (k) { sg.position.set(...k.pos); sg.rotation.set(...(k.rot || [0, 0, 0])); sg.scale.setScalar(Math.max(0.001, k.s ?? 1)); } }
+  const ru = w.rulers || { k: 1, bounce: 0 }, bo = ru.bounce || 0; const gap = (1 - ru.k) * 1.1 + 0.3 * bo, aL = 0.95 - 0.16 * bo;   // tips clash at the top, like an upside-down V
+  rulerL.rotation.z = aL; rulerR.rotation.z = -aL; const cx = 1.5 * Math.cos(aL), cy = 1.5 * Math.sin(aL);
+  rulerL.position.set(280 - cx - gap, 3.3 - cy - 1.4 * (1 - ru.k), IZ - 2.0); rulerR.position.set(280 + cx + gap, 3.3 - cy - 1.4 * (1 - ru.k), IZ - 1.86);
+  drawNavScreen(w.navScreen || 'ok', f);
+}
+
 // ---------------- props ----------------
 function sandwichModel(bitten) {
   const g = new THREE.Group(); const s = 0.13; const pts = [];
@@ -1017,7 +1169,7 @@ window.renderFrame = (f) => {
   warn.material.color.set(w.alarm > 0.5 ? '#ff3a2a' : '#6a1a14'); redLight.intensity = w.alarm * 3.5;
   steps.forEach((m, i) => { const s = w.steps && w.steps[i]; m.visible = !!s; if (s) { m.position.set(s[0], 0.015, s[1]); m.rotation.z = 0; } });
   placeActors(f); placeProps(f); placeFx(f); placeCrumbs(f);
-  placeStorm(f, S.stormAt(f)); placeLM(f, w.lm); placeSkylab(f, w); placeTown(f, w); placeMeteors(S.meteorsAt(f));
+  placeStorm(f, S.stormAt(f)); placeLM(f, w.lm); placeSkylab(f, w); placeTown(f, w); placeMars(f, w); placeMeteors(S.meteorsAt(f));
   stormWins.forEach((s) => (s.visible = !!w.stormWin)); swMat.color.set('#ffffff').multiplyScalar(1 + 3 * (env.flash || 0));
   drawCW(w.cw || 0, f); sceLever.rotation.x = 1.02 + 1.1 * (w.sce || 0);
   glove.visible = !!w.glove; if (w.glove) { glove.position.set(...w.glove.pos); glove.rotation.set(...(w.glove.rot || [0, 0, 0])); }
