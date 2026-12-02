@@ -1,0 +1,11 @@
+{
+  "title": "Working title (for your notes)",
+  "lang": "en",
+  "voice": "voice.wav",
+  "fps": 25,
+  "oov": {"urion": "Y UH R IY AH N"},
+  "hook": [{"text": "HOOK IN 2-4 WORDS", "start": 0, "end": 2.8}, {"text": "TWIST!", "start": 1.6, "end": 2.8, "color": "white", "marginV": 240}],
+  "highlight": ["keyword", "another", "1969"],
+  "display": [[["nineteen", "sixty-nine"], "1969"], [["four", "hundred", "dollars"], "$400"]],
+  "max_chars": 17
+}

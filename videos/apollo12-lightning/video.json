@@ -1,0 +1,10 @@
+{
+  "title": "Lightning Hit This Rocket… Twice (Apollo 12)",
+  "lang": "en",
+  "voice": "voice.mp3",
+  "fps": 25,
+  "oov": {"aux": "AO K S"},
+  "hook": [{"text": "HIT BY LIGHTNING", "start": 0, "end": 2.75}, {"text": "TWICE!", "start": 1.58, "end": 2.75, "color": "white", "marginV": 240}],
+  "highlight": ["lightning", "twice", "1969", "rain", "president", "36", "bolt", "warning", "crazy", "16", "again", "garbage", "abort", "calm", "practice", "sce", "aux", "nobody", "repeat", "switch", "flip", "life", "moon", "legend"],
+  "display": [[["nineteen", "sixty-nine"], "1969"], [["thirty-six"], "36"], [["sixteen"], "16"], [["twelve"], "12"], [["s", "c", "e"], "SCE"], [["aux"], "AUX"]]
+}

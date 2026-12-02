@@ -1,0 +1,10 @@
+{
+  "title": "Constellation Urion",
+  "lang": "en",
+  "voice": "voice.mp3",
+  "fps": 25,
+  "oov": {"urion": "Y UH R IY AH N"},
+  "hook": [],
+  "highlight": ["constellation", "toilet", "hose", "vacuum", "boiled", "froze", "millions", "crystals", "sunlight", "stars", "problem", "real", "hundreds", "fake", "push", "rocket", "13", "urine", "dumps", "debris", "urion"],
+  "display": [[["thirteen"], "13"]]
+}

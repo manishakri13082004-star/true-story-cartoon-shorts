@@ -87,7 +87,20 @@ Read this like a gripping YouTube Shorts storyteller. Speak a little faster than
 - **Encode:** H.264 CRF 18, `-pix_fmt yuv420p`, AAC 192k, `-movflags +faststart`.
 - **Voice:** never edit, cut or re-time it.
 - **Visual beats:** each one lands 0-3 frames before its word.
-- If the cartoon-audio-short skill and its `kit/` are available, use that kit as the engine and follow its gotchas. The rest of this section is the house style on top of it.
+- **Engine:** use the GitHub repo `true-story-cartoon-shorts` (engine, tools and every finished video). See "Using the repo" below.
+
+### Using the repo (fastest way to an identical video)
+The repo has this whole pipeline as code. `AGENTS.md` has the exact commands, and `docs/ENGINE.md` has the `story.js` API, the world map of sets, characters, poses, props and world flags.
+1. **New folder:** `cp -r videos/_template videos/<slug>`.
+2. **Inputs:**
+   - Put the voiceover in the folder and set `"voice"` in `video.json`.
+   - Put the exact spoken text in `script.txt`. Hindi also needs `script_rom.txt`.
+   - Fill in `video.json`: `lang`, `hook`, `highlight`, `display`, and `oov` for English.
+3. **Prep:** `python3 tools/make_video.py videos/<slug> prep`. It aligns the words, builds the captions, and prints `TOTAL` plus a word/frame table in `work/timing.txt`.
+4. **Story:** write `story.js`, using the closest finished video as the model. Reuse its sets and characters.
+5. **Look:** run `stills "<frames>"`, look at the sheet, fix, repeat.
+6. **Render:** run `render` in the background. While it runs, write `audio.py` (the cue table from `work/timing.txt`).
+7. **Finish:** run `sound` (level lock and −14 LUFS), then `final` (encode with captions, plus QA and a QA sheet).
 
 ### 4.2 Timing
 **English:** use pocketsphinx forced alignment against the script.

@@ -1,0 +1,2 @@
+Write the exact spoken words of the voiceover here, one sentence per line.
+Numbers as words: nineteen sixty-nine, four hundred dollars.

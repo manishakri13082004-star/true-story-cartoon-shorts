@@ -1,9 +1,9 @@
 # Hindi timing without ASR: speech segments from silencedetect + DP that maps words (romanized in script_rom.txt) to segments by syllables.
-# Inputs: script_hi.txt (Devanagari, punctuation kept), script_rom.txt (one romanized token per Hindi word), work/voice16.wav (16 kHz mono).
+# Run inside a video folder. Inputs: script.txt (Devanagari, punctuation kept; hyphenated words count as two), script_rom.txt (one romanized token per Hindi word), work/voice16.wav (16 kHz mono).
 # Output: work/words.json = [[word, start_s, end_s], ...]
 import re, json, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, find_peaks
-hi_txt = open('script_hi.txt').read().replace('भारी-भरकम', 'भारी भरकम')
+hi_txt = re.sub(r'(?<=\S)-(?=\S)', ' ', open('script.txt').read())
 ro = open('script_rom.txt').read().split(); toks = hi_txt.split(); assert len(toks) == len(ro)
 def syl(w): return max(1, len(re.findall(r"aa|ai|au|ee|oo|[aeiou]", w)))
 S = np.array([syl(w) for w in ro], float)

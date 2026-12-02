@@ -1,0 +1,93 @@
+# Engine reference
+
+You write a new video by writing one file: `videos/<name>/story.js`. The engine (`engine/web/main.js`) builds every set once. Then, for each frame `f`, it asks `story.js` what the camera, light, world state, characters, props and effects look like. Every story function must be a **pure function of the frame number**: no state and no randomness without a seed.
+
+Frame rate: 25 fps. `TOTAL` is the number of frames, i.e. round(voice seconds × 25). The output frame is 720×1280, upscaled to 1080×1920 in the encode.
+
+## story.js exports
+
+| Export | Returns |
+|---|---|
+| `FPS`, `TOTAL` | `25`, number of frames |
+| `camAt(f)` | `{ pos:[x,y,z], look:[x,y,z], fov:46, roll:0 }`. `fov` is vertical degrees. |
+| `envAt(f)` | Light and sky, see below |
+| `worldAt(f)` | Set-piece switches, see "World flags" |
+| `actorsAt(f)` | Array of characters, see "Characters" |
+| `propsAt(f)` | Array of `{ kind, pos? , attach?:{actor, side:0/1}, off?:[x,y,z], rot?:[x,y,z], scale? }` |
+| `fxAt(f)` | Array of `{ id, kind, t, pos:[x,y,z], size }` 2D effect cards: `puff stars notes sparkle question spark smoke shadow web`. `t` is 0..1 progress (or seconds for looping kinds). |
+| `dofAt(f)` | `{ focus:[x,y,z] \| dist, cInf }`. `cInf` is blur strength in px: 0 = sharp, 4-13 for mediums and close-ups. |
+| `mbAt(f)` | Motion blur `[dx, dy]` in px, `[0,0]` = off |
+| `flashAt(f)` | Post white flash, 0..~0.07. This is linear light, so anything higher turns black grey. |
+| `tintAt(f)` | `{ rgb:[r,g,b] offsets, dark: 0..0.3 }` |
+| `satAt(f)` | Saturation, default 1.12 (0.18 gives a sepia flashback together with a warm tint) |
+| Optional systems | `stormAt crystalsAt constellationAt macroAt meteorsAt crumbsAt scopeAt`. Leave any of them out and it is off. |
+
+The helpers come copied at the top of every example story: `kf(f, [[frame, value], …], ease)` for smootherstep keyframes, `glide`, `easeOut`, `easeIn`, `U(f,a,b)` (0..1 between two frames), `pulse`, `shake(f, at, amp, len)`, `noise`, `idle(f, seed)` (head bob plus blinks), `talkAt(f)` (mouth), and `SHOTS` with `shotAt(f)`.
+
+### envAt
+```js
+{ kind: 'earth' | 'space',          // space = black sky + star points, no sky dome
+  fog: true, fogCol: '#e6d3b8', fogNear: 60, fogFar: 520,
+  sky: ['#3f86d6', '#86baf0', '#efe0c8'],   // sky dome top / mid / horizon
+  stars: true,                         // also show stars on 'earth' (night)
+  sun: 1.9, dir: [x, y, z], sunCol?, hemi: 0.95, hemiSky: '#cfe4ff', hemiGround: '#a4643c',
+  shadowExt: 14, shadowAt: [x, y, z],  // shadow camera size and centre: keep it on the action
+  flash: 0..1 }                        // lightning or impact: brightens sky, fog and hemisphere light
+```
+Ready-made looks to copy: `DAY`, `NIGHT` and `ROOM` in `videos/skylab/story.js`, `storm` in `videos/apollo12-lightning/story.js`, space in all of them.
+
+## World map: sets and where they are
+| Set | Where | What's there | Example |
+|---|---|---|---|
+| Launch site (1960s) | origin | Titan rocket + red gantry (`GX=5.4, GZ=-30`), diner, palms, billboard | sandwich |
+| Hearing room | `z = 1000` | Senators' desk, gavel | sandwich |
+| Capsule interior | `z = 2000` (`CZ`) | 2-3 seats at x ±0.5, console at `CZ+0.75..1.15`, back-wall windows at x ±1.05 y 2.3. Also a valve with a DUMP lever and hose, a telescope eyepiece, a caution-light strip (`w.cw`), a SCE switch (`w.sce`), storm and glitter window overlays | urion, apollo12 |
+| Middeck | `z = 2100` | Shuttle-era middeck | sandwich |
+| Gauge insert | `z = 2600` | Close-up panel: 3 dials, noise screen, lamps (`w.gauge`) | apollo12 |
+| Mission Control | `z = 3000` (`MCZ`) | 3 tiered console rows (row z = MCZ-6, -2.6, +0.8; floor y 0/0.4/0.8), big screen (`w.mc` modes), ABORT button, gold "TRY SCE TO AUX" plaque (`MCZ+7`, `w.spot`) | apollo12, urion, skylab |
+| Interiors | `z = 3600` (`IZ`) | x=40 office (cork board ticket, wall calendar `w.year`), x=80 radio studio (ON AIR, mic, money jar `w.jar`, falling bills `w.bills`), x=120 museum (framed ticket + PAID IN FULL stamp `w.stamp`, debris on a pedestal) | skylab |
+| Space | `x = 5000` (`SX`) | Earth (r 540 at SX,-720,-300), Apollo CSM `capsule` at SX (axis +x), Skylab (`w.sky`), ice crystals, toilet constellation, macro droplets at SX+200 | urion, skylab |
+| Saturn V pad | `(-250, 0, -250)` | Saturn V + red tower, smoke, flames, rain, clouds, lightning (`stormAt`), VIP stand at pad+(40,0,170) | apollo12 |
+| Outback town | `(700, 0, 0)` (`OX`) | Red dirt, a debris chunk at OX+1.5/OZ-2.5, a road and houses to -z, "WELCOME TO ESPERANCE" sign at (OX+6, OZ-34), gum trees, meteors (`meteorsAt`) | skylab |
+| Moon | `x = 9000` (`MX`) | Regolith, Earth in the sky, lunar module at MX-10 (`w.lm`) | apollo12 |
+
+To make a new place, add a block of geometry to `main.js` before `// ---------------- props`, at its own far-away coordinates. Build it with `tbox(min,max,mat,tile,{ink})`, `mk(geo, mat, pos, {rot, ink, parent})`, `plane(w,h,mat,pos,rot)`, `toon({color|map})`, `basic({...})`, `canvasTex(w,h,(g)=>{draw})`, `RNG(seed)`. Then read your switches from `worldAt` inside `renderFrame`.
+
+### World flags (`worldAt`)
+- **Capsule:** `capsuleX`, `capsuleY`, `capRot`, `noCapsule`, `lever` (0..1), `hose:{actor,side}`, `eyepiece:{actor,side,dir}|{pos,dir}`, `glitter`, `stormWin`, `cw` (0..1 lit caution lights), `sce` (0 NORM to 1 AUX), `glove:{pos,rot}`, `alarm`.
+- **Mission Control:** `mc: 'normal' | 'garbage' | 'ok' | 'practice' | 'where'`, `spot` (plaque glow).
+- **Space:** `sunGlow`, `realStar:{pos,size,op}`, `dashes` (planned-path dashes), `sky:{pos,rot,scale,glow,trail,breakup,tag}` (Skylab).
+- **Insert, Moon and outback:** `gauge:{crazy}`, `lm:{y,fire,dust,tilt}`, `night` (lit house windows), `noChunk`.
+- **Interiors:** `year`, `noBoard`, `jar`, `bills`, `stamp`.
+- **Sandwich legacy:** `stamp`, `steps`, `shuttle`, `orbiter`, `orbiterX`.
+
+## Characters (`actorsAt`)
+```js
+{ id: 'officer', outfit: 'officer', h: 2.15, pos: [x, floorY, z],
+  expr: 'smug', lookX: 8, blink: 0|1, talk: 0..1, headTilt: 0.1, headDY: 2, roll: 0,
+  arms: ['hipL', 'hand'], armK: [1, 0..1],   // [left, right] poses, armK blends from 'hang'
+  legs: 'stand' | 'walk' | 'run' | 'sit' | 'wide' | 'dangle', t: f / FPS,
+  back: false, noBlob: false }
+```
+- Cards always turn to face the camera (yaw only). To show someone looking at something, use `back: true` and put the camera behind them.
+- Feet sit at `pos.y`. The head centre is about 0.72·h above the feet, and the card is h × 2/3 wide.
+- **Outfits:**
+  - Astronauts: `apA` (blue), `apB` (red), `apC` (yellow).
+  - Mission Control: `ctrl1-3`, `capcom`, `fd` (flight director), `eng` (young engineer).
+  - Skylab story: `officer` (bush hat), `nasaA`, `nasaB`, `local1`, `local2` (kid), `host` (radio).
+  - Spectators: `pres`, `guard`, `spec1`, `spec2`.
+  - Sandwich: `king`, `strong1-3`, `hero`, `heroGen`, `young`, `gus`, `youngMoon`, `young81`, `cook`, `sen1-3`, `official`.
+  - Add new ones in `chars.js` `OUTFITS` (keys: `body, biz, tie, coverall, accent, head: bald|headset|bush|cap|helmet|general|chef|crown|astro, hat, glasses, moustache, build: normal|strong|kid`).
+- **Arm poses:** `hang flex up hold hold2 reach point clap shrug salute fall hipL thumb shh eat pocket tube give gavel float stop scope show umb cheer hand`.
+- **Expressions:** `neutral smug talk sneaky determined angry worried happy proud shock surprised dizzy whistle yuck chew`.
+- **Props in hands:** `propsAt` → `{ kind: 'ticket', attach: { actor: 'officer', side: 1 }, off: [0.02,-0.1,0.12] }`. Prop kinds: `ticket check umb0-6 sandwich tube gavel tray bigCrumb menu stampOK`. Add new ones to `PROPS` in `main.js`.
+- **Using the owner's own character images** (for example anime-style PNGs): load each image as a texture and draw it on the card canvas in place of `drawChar`, keeping soles at the card's bottom line (y=585+100 of 700 design units). Ask for transparent PNGs, front view and full body, one per pose.
+
+## Rendering and checking
+- `python3 tools/make_video.py videos/<name> stills "0,40,120,…"` renders frames plus a contact sheet. Look at it before the full render.
+- `render` is resumable (`RESUME=1`) at about 0.5-1 s per frame. Don't run heavy Python at the same time.
+- `final` runs QA: `freezedetect` (any still of 0.4 s or more fails, so add camera drift), `blackdetect`, and loudness.
+- Common fixes are listed in `SKILL.md` §4.4 (narrow 9:16 frame, blocked faces, flash greying, glow sprites, invisible clouds, upside-down text).
+
+## Sound (`videos/<name>/audio.py`)
+Copy the closest example. The top half holds the synth helpers: `ks` pluck, `kick`, `tick`, `bell`, `ting`, `whoosh`, `thunk`, `hit`, `pop`, `crackle`, `thunder`, `rainbed`, `roar`, `beep`, `glitch`, `sweep`, `applause`, `slide/trombone`, `whistle`, `didge`, `crickets`, `kaching`, `coins`, `paper`, `steps`, `sparkles`. The bottom half holds the music sections and the SFX cue table. Its times are word times from `work/timing.txt`, written as `F(frame)` = seconds. It writes `work/music.wav` and `work/sfx.wav`. Then `tools/mix.py` locks music at −16 dB and SFX at −13 dB under the voice.

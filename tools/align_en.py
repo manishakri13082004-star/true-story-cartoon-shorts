@@ -1,10 +1,12 @@
-# English forced alignment with pocketsphinx. Inputs: script_en.txt, work/voice16.wav. Output: work/words.json. Add OOV words in the add_word list.
+# English forced alignment with pocketsphinx. Run inside a video folder. Inputs: script.txt, work/voice16.wav, video.json ("oov": {word: ARPABET}).
+# Output: work/words.json = [[word, start_s, end_s], ...]. Words not in the dictionary are printed as OOV: add them to video.json "oov".
 import re, json, wave
 from pocketsphinx import Decoder
-txt = open('script_en.txt').read()
+txt = open('script.txt').read()
+cfg = json.load(open('video.json')) if __import__('os').path.exists('video.json') else {}
 words = [w.strip("'") for w in re.findall(r"[a-zA-Z']+", txt.lower())]
 d = Decoder(samprate=16000, bestpath=False)
-for w_, p_ in [('aux', 'AO K S'), ('urion', 'Y UH R IY AH N')]:
+for w_, p_ in {'aux': 'AO K S', 'urion': 'Y UH R IY AH N', **cfg.get('oov', {})}.items():
     if d.lookup_word(w_) is None: d.add_word(w_, p_, True)
 for w in words:
     if d.lookup_word(w) is None: print('OOV', w)
