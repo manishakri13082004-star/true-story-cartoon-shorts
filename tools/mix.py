@@ -10,7 +10,7 @@ def grms(x, th_db=-45):
     g = r[20 * np.log10(r) > th_db]; return np.sqrt(np.mean(g ** 2)) if len(g) else 1e-6
 vr = grms(v)
 MK, SK = 10 ** (-16 / 20), 10 ** (-13 / 20)
-for _ in range(4): m *= MK * vr / grms(m)
+for _ in range(12): m *= MK * vr / grms(m)   # gating shifts with gain, so iterate until it settles
 for _ in range(4): s *= min(1.0, SK * vr / grms(s, -50)) if _ else SK * vr / grms(s, -50)
 vp = np.max(np.abs(v)); sp = np.max(np.abs(s))
 if sp > 0.4 * vp: s *= 0.4 * vp / sp

@@ -43,6 +43,12 @@ export const OUTFITS = {
   builder2:{ body: '#e9eef6', coverall: true, accent: '#3a7fe0', head: 'cap', hat: '#f2c14e', glasses: true, build: 'normal' },
   nav:    { body: '#cfe3f7', biz: true, tie: '#3a7fe0', head: 'headset', build: 'normal' },
   prof:   { body: '#7a5a3a', biz: true, tie: '#f2c14e', head: 'bald', glasses: true, moustache: true, build: 'normal' },
+  joseon: { body: '#3567b0', coverall: true, accent: '#d23a2e', head: 'jeonrip', build: 'normal' },
+  joseon2:{ body: '#2f8a5a', coverall: true, accent: '#d23a2e', head: 'jeonrip', build: 'strong', moustache: true },
+  joseon3:{ body: '#c9a24a', coverall: true, accent: '#3567b0', head: 'jeonrip', build: 'normal' },
+  jcmd:   { body: '#b8322a', coverall: true, accent: '#f0c24c', head: 'jeonrip', tassel: '#f0c24c', build: 'strong', moustache: true },
+  ashi:   { body: '#5a3326', coverall: true, accent: '#2a2226', head: 'jingasa', build: 'normal' },
+  ashi2:  { body: '#3b3a44', coverall: true, accent: '#8a2a22', head: 'jingasa', hat: '#3a2a20', build: 'strong' },
 };
 const BUILD = {
   normal: { hr: 92, hy: 150, t0: 238, t1: 430, tw: 62 },
@@ -132,6 +138,17 @@ function headgear(g, o, hx, hy, r, back, t) {
     g.beginPath(); g.ellipse(hx, y0 + 8, r * 1.42, r * 0.2, 0, 0, Math.PI * 2); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(hx - r * 0.74, y0 + 6); g.quadraticCurveTo(hx - r * 0.8, y0 - r * 0.72, hx, y0 - r * 0.74); g.quadraticCurveTo(hx + r * 0.8, y0 - r * 0.72, hx + r * 0.74, y0 + 6); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#5a3d1e'; g.fillRect(hx - r * 0.74, y0 - 8, r * 1.48, 13);
+  } else if (o.head === 'jeonrip') {            // Joseon soldier hat: black wide brim, low crown, red tassel, bead chin string
+    const y0 = hy - r * 0.55; g.lineWidth = 6; g.strokeStyle = INK; g.fillStyle = '#1d2026';
+    g.beginPath(); g.ellipse(hx, y0 + 6, r * 1.55, r * 0.22, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(hx - r * 0.62, y0 + 4); g.quadraticCurveTo(hx - r * 0.66, y0 - r * 0.62, hx, y0 - r * 0.64); g.quadraticCurveTo(hx + r * 0.66, y0 - r * 0.62, hx + r * 0.62, y0 + 4); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = o.tassel || '#e0302f'; g.beginPath(); g.moveTo(hx - 16, y0 - r * 0.6); g.quadraticCurveTo(hx + Math.sin(t * 3) * 6, y0 - r * 1.08, hx + 16, y0 - r * 0.6); g.closePath(); g.fill(); g.stroke();
+    if (!back) for (let i = 0; i < 6; i++) ell(g, hx + r * 1.0 - i * 3, y0 + 26 + i * r * 0.2, 6, 6, '#e8b04a', 3);
+  } else if (o.head === 'jingasa') {            // flat conical soldier hat
+    const y0 = hy - r * 0.45; g.lineWidth = 6; g.strokeStyle = INK; g.fillStyle = o.hat || '#2a2226';
+    g.beginPath(); g.moveTo(hx - r * 1.5, y0 + 12); g.lineTo(hx, y0 - r * 0.72); g.lineTo(hx + r * 1.5, y0 + 12); g.quadraticCurveTo(hx, y0 + 28, hx - r * 1.5, y0 + 12); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#b8322a'; g.lineWidth = 7; g.beginPath(); g.moveTo(hx - r * 1.42, y0 + 13); g.quadraticCurveTo(hx, y0 + 26, hx + r * 1.42, y0 + 13); g.stroke();
+    ell(g, hx, y0 - r * 0.66, 8, 8, '#c9a24a', 4);
   } else if (o.head === 'helmet' || o.head === 'cap' || o.head === 'general') {
     const big = o.head !== 'cap';
     const y0 = hy - r * (big ? 0.28 : 0.42), rr = r * (big ? 1.06 : 0.98);

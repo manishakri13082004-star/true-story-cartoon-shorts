@@ -53,6 +53,7 @@ Ready-made looks to copy: `DAY`, `NIGHT` and `ROOM` in `videos/skylab/story.js`,
 | Mars globe | centre `(12000, -400, 0)`, r 360 | Textured Mars, orange halo (hidden automatically when the camera is inside it), crater detail layer for close shots (`w.mars.detail`), altitude rings 80 km / 57 km (`w.alt`). Put the probe path in the z = 0 plane: `MC + (360+alt)(cos θ, sin θ, 0)` | mars-orbiter |
 | Mars surface (dusk) | `(14000, 0, 0)` | Butterscotch dirt, rocks, mesas, hills; blue-dusk sky preset `DUSK` in the story; `meteorsAt` streaks work here | mars-orbiter |
 | Probe (Mars Climate Orbiter) | anywhere (`w.mco`) | Gold box, single solar wing (`unfold`), dish, thruster `jet`, re-entry `fire` with plume along `trail` | mars-orbiter |
+| Hilltop fort (Korea 1593) | `(16000, 12, 0)` | Plateau at y 12 behind a log palisade (z 0.3), slope down to +z (y 0 at z 60.6), river behind at z < -90 with boats (`w.boats`), pine trees, flags, 40 hwacha carts along z ≈ -2.3 (hero cart 20 has 100 full arrows + a fuse), attacker crowd strips (`w.crowd`), ladders (`w.ladders`), labels (`w.lbl`) | hwacha |
 | Team rooms | `z = 3600`, x = 160 / 200 / 240 / 280 | 160 clean room (probe stand, "POUNDS & INCHES" board), 200 navigation room ("METRIC" board, wall screen `w.navScreen`), 240 lesson room ("ALWAYS CHECK YOUR UNITS!"), 280 dark void with two giant rulers (`w.rulers`) | mars-orbiter |
 
 To make a new place, add a block of geometry to `main.js` before `// ---------------- props`, at its own far-away coordinates. Build it with `tbox(min,max,mat,tile,{ink})`, `mk(geo, mat, pos, {rot, ink, parent})`, `plane(w,h,mat,pos,rot)`, `toon({color|map})`, `basic({...})`, `canvasTex(w,h,(g)=>{draw})`, `RNG(seed)`. Then read your switches from `worldAt` inside `renderFrame`.
@@ -63,6 +64,7 @@ To make a new place, add a block of geometry to `main.js` before `// -----------
 - **Space:** `sunGlow`, `realStar:{pos,size,op}`, `dashes` (planned-path dashes), `sky:{pos,rot,scale,glow,trail,breakup,tag}` (Skylab).
 - **Insert, Moon and outback:** `gauge:{crazy}`, `lm:{y,fire,dust,tilt}`, `night` (lit house windows), `noChunk`.
 - **Interiors:** `year`, `noBoard`, `jar`, `bills`, `stamp`.
+- **Hwacha:** `hw:{fire:[frame per cart 0-39], spark:{u,split}, torch:[x,y,z]}`. A cart fires at its frame: its arrows fly as instanced rockets with fiery trails, land on the slope and smoke. `crowd:{adv,retreat,bob,n}`, `ladders` 0..1, `boats` 0..1, `lbl:{powder,rocket,fuse}` each `{pos,s}`.
 - **Mars:** `mars:{pos,scale,spin,detail}` (also usable as a small far planet: `scale: 0.12-0.17`), `mco:{pos,rot,scale,unfold,jet,fire,trail}`, `alt:{r80,r57,l80,l57,l80s,l57s}` (ring opacity, label positions and sizes), `paths:{pos,k,kr,bend}` (green planned vs red actual dashes), `price:{pos,s,rot}` ($125 MILLION tag), `offSign:{pos,s,rot}` ("OFF BY 4.45x"), `rulers:{k,bounce}`, `navScreen: 'ok' | 'lost'`.
 - **Sandwich legacy:** `stamp`, `steps`, `shuttle`, `orbiter`, `orbiterX`.
 
@@ -81,12 +83,14 @@ To make a new place, add a block of geometry to `main.js` before `// -----------
   - Mission Control: `ctrl1-3`, `capcom`, `fd` (flight director), `eng` (young engineer).
   - Skylab story: `officer` (bush hat), `nasaA`, `nasaB`, `local1`, `local2` (kid), `host` (radio).
   - Spectators: `pres`, `guard`, `spec1`, `spec2`.
+  - Korea 1593: `joseon`, `joseon2`, `joseon3` (Joseon soldiers, black `jeonrip` hat), `jcmd` (commander, red), `ashi`, `ashi2` (attackers, conical `jingasa` hat).
   - Mars Orbiter: `builder` and `builder2` (yellow hard hat, coverall), `nav` (navigator, headset), `prof` (teacher).
   - Sandwich: `king`, `strong1-3`, `hero`, `heroGen`, `young`, `gus`, `youngMoon`, `young81`, `cook`, `sen1-3`, `official`.
   - Add new ones in `chars.js` `OUTFITS` (keys: `body, biz, tie, coverall, accent, head: bald|headset|bush|cap|helmet|general|chef|crown|astro, hat, glasses, moustache, build: normal|strong|kid`).
 - **Arm poses:** `hang flex up hold hold2 reach point clap shrug salute fall hipL thumb shh eat pocket tube give gavel float stop scope show umb cheer hand`.
 - **Expressions:** `neutral smug talk sneaky determined angry worried happy proud shock surprised dizzy whistle yuck chew`.
 - **Props in hands:** `propsAt` → `{ kind: 'ticket', attach: { actor: 'officer', side: 1 }, off: [0.02,-0.1,0.12] }`. Prop kinds: `ticket check umb0-6 sandwich tube gavel tray bigCrumb menu stampOK`. Add new ones to `PROPS` in `main.js`.
+- **Always set `alarm: 0` (and `stamp: 0`) in `worldAt`**: older engine code multiplies them, and a missing value once turned every light into NaN (all-black frames). The engine now guards `alarm`, but copy the template's base world object anyway.
 - **Using the owner's own character images** (for example anime-style PNGs): load each image as a texture and draw it on the card canvas in place of `drawChar`, keeping soles at the card's bottom line (y=585+100 of 700 design units). Ask for transparent PNGs, front view and full body, one per pose.
 
 ## Rendering and checking

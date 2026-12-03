@@ -1,0 +1,86 @@
+{
+  "title": "A Rocket Launcher… in 1593? (Korea's Hwacha)",
+  "lang": "en",
+  "voice": "voice.mp3",
+  "fps": 25,
+  "oov": {
+    "hwacha": "HH W AA CH AH",
+    "haengju": "HH EH NG JH UW"
+  },
+  "hook": [
+    {
+      "text": "ROCKET LAUNCHER…",
+      "start": 0,
+      "end": 2.9
+    },
+    {
+      "text": "IN 1593?!",
+      "start": 0.9,
+      "end": 2.9,
+      "color": "white",
+      "marginV": 310
+    }
+  ],
+  "highlight": [
+    "wooden",
+    "hundred",
+    "rocket",
+    "400",
+    "korea",
+    "1593",
+    "30,000",
+    "3,000",
+    "forty",
+    "hwacha",
+    "gunpowder",
+    "fuse",
+    "ladders",
+    "spark",
+    "launched",
+    "thousands",
+    "10,000",
+    "sunset",
+    "retreated",
+    "first",
+    "400 years"
+  ],
+  "display": [
+    [
+      [
+        "fifteen",
+        "ninety-three"
+      ],
+      "1593"
+    ],
+    [
+      [
+        "thirty",
+        "thousand"
+      ],
+      "30,000"
+    ],
+    [
+      [
+        "three",
+        "thousand"
+      ],
+      "3,000"
+    ],
+    [
+      [
+        "ten",
+        "thousand"
+      ],
+      "10,000"
+    ],
+    [
+      [
+        "four",
+        "hundred",
+        "years"
+      ],
+      "400 years"
+    ]
+  ],
+  "max_chars": 17
+}
