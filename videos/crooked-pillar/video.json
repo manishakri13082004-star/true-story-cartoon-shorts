@@ -1,0 +1,47 @@
+{
+  "title": "The Crooked Pillar That Saved a Building",
+  "lang": "en",
+  "voice": "voice.mp3",
+  "fps": 25,
+  "oov": {
+    "ramu": "R AA M UW"
+  },
+  "hook": [
+    {
+      "text": "CROOKED PILLAR",
+      "start": 0,
+      "end": 2.9
+    },
+    {
+      "text": "SAVED EVERYONE?!",
+      "start": 0.9,
+      "end": 2.9,
+      "color": "white",
+      "marginV": 310
+    }
+  ],
+  "highlight": [
+    "crooked",
+    "tear",
+    "down",
+    "ramu",
+    "please",
+    "laughing",
+    "lost",
+    "responsibility",
+    "affectionately",
+    "months",
+    "mock",
+    "earthquake",
+    "cracks",
+    "safe",
+    "intact",
+    "miracle",
+    "angle",
+    "slope",
+    "saved",
+    "entire"
+  ],
+  "display": [],
+  "max_chars": 17
+}

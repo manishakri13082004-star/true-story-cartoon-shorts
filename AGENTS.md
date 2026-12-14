@@ -49,7 +49,7 @@ python3 tools/make_video.py videos/<slug> final     # encode with captions + QA 
 - **Bad timing:** if automatic timing is wrong for a few words, write a corrected `words.json` in the video folder (`[[word, start, end], ...]`, same count as the script). `prep` uses it in place of the aligner.
 
 ## Rules that are never broken
-1. **Voice:** never edit, cut, speed up or re-time the owner's voiceover. The picture is timed to it.
+1. **Voice:** never edit, cut, speed up or re-time the owner's voiceover. The picture is timed to it. The one exception is when the owner asks for the silent parts to be cut ("silent parts cut kar do"): run `python3 tools/trim_pauses.py voice_raw.wav voice.wav` first, which shortens pauses only and never touches the words, then time everything to the trimmed file.
 2. **Audio levels** (the owner complained once that the background was too loud):
    - Music at −16 dB and SFX at −13 dB under the voice, with SFX peaks no more than 0.4× the voice peak (`tools/mix.py`).
    - Final mix at about −14 LUFS, true peak ≤ −1 dB.

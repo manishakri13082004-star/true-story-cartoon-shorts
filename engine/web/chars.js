@@ -49,6 +49,12 @@ export const OUTFITS = {
   jcmd:   { body: '#b8322a', coverall: true, accent: '#f0c24c', head: 'jeonrip', tassel: '#f0c24c', build: 'strong', moustache: true },
   ashi:   { body: '#5a3326', coverall: true, accent: '#2a2226', head: 'jingasa', build: 'normal' },
   ashi2:  { body: '#3b3a44', coverall: true, accent: '#8a2a22', head: 'jingasa', hat: '#3a2a20', build: 'strong' },
+  ramu:   { body: '#b9874f', coverall: true, accent: '#7a4a2a', head: 'wrap', hat: '#e0602a', moustache: true, build: 'normal' },
+  engr:   { body: '#f4f1e6', biz: true, tie: '#3567b0', head: 'cap', hat: '#f2c14e', glasses: true, moustache: true, build: 'normal' },
+  labor2: { body: '#3a6ea5', coverall: true, accent: '#f2c14e', head: 'cap', hat: '#ff8a3a', build: 'strong' },
+  labor3: { body: '#6a8a3a', coverall: true, accent: '#3a2a1a', head: 'wrap', hat: '#f4f1e6', build: 'normal' },
+  town1:  { body: '#d9608a', biz: true, tie: '#d9608a', head: 'bald', build: 'normal' },
+  town2:  { body: '#5a9ad0', biz: true, tie: '#f2c14e', head: 'bald', glasses: true, build: 'normal' },
 };
 const BUILD = {
   normal: { hr: 92, hy: 150, t0: 238, t1: 430, tw: 62 },
@@ -144,6 +150,11 @@ function headgear(g, o, hx, hy, r, back, t) {
     g.beginPath(); g.moveTo(hx - r * 0.62, y0 + 4); g.quadraticCurveTo(hx - r * 0.66, y0 - r * 0.62, hx, y0 - r * 0.64); g.quadraticCurveTo(hx + r * 0.66, y0 - r * 0.62, hx + r * 0.62, y0 + 4); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = o.tassel || '#e0302f'; g.beginPath(); g.moveTo(hx - 16, y0 - r * 0.6); g.quadraticCurveTo(hx + Math.sin(t * 3) * 6, y0 - r * 1.08, hx + 16, y0 - r * 0.6); g.closePath(); g.fill(); g.stroke();
     if (!back) for (let i = 0; i < 6; i++) ell(g, hx + r * 1.0 - i * 3, y0 + 26 + i * r * 0.2, 6, 6, '#e8b04a', 3);
+  } else if (o.head === 'wrap') {               // cloth head wrap with a knot (labourer)
+    const y0 = hy - r * 0.58; g.lineWidth = 6; g.strokeStyle = INK; g.fillStyle = o.hat || '#e0602a';
+    g.beginPath(); g.moveTo(hx - r * 0.98, y0 + 18); g.quadraticCurveTo(hx - r * 0.9, y0 - r * 0.42, hx, y0 - r * 0.46); g.quadraticCurveTo(hx + r * 0.9, y0 - r * 0.42, hx + r * 0.98, y0 + 18); g.quadraticCurveTo(hx, y0 + 4, hx - r * 0.98, y0 + 18); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 4; for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(hx - r * 0.85, y0 + 10 - i * 14); g.quadraticCurveTo(hx, y0 - i * 16, hx + r * 0.85, y0 + 10 - i * 14); g.stroke(); }
+    if (!back) { g.fillStyle = o.hat || '#e0602a'; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.ellipse(hx + r * 0.95, y0 + 8, 14, 10, 0.5, 0, Math.PI * 2); g.fill(); g.stroke(); }
   } else if (o.head === 'jingasa') {            // flat conical soldier hat
     const y0 = hy - r * 0.45; g.lineWidth = 6; g.strokeStyle = INK; g.fillStyle = o.hat || '#2a2226';
     g.beginPath(); g.moveTo(hx - r * 1.5, y0 + 12); g.lineTo(hx, y0 - r * 0.72); g.lineTo(hx + r * 1.5, y0 + 12); g.quadraticCurveTo(hx, y0 + 28, hx - r * 1.5, y0 + 12); g.closePath(); g.fill(); g.stroke();

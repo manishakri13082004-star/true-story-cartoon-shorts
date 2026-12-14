@@ -854,7 +854,7 @@ const marsDetail = new THREE.Mesh(new THREE.SphereGeometry(MR + 0.12, 256, 128),
 const ringMat = (c) => basic({ color: c, transparent: true, opacity: 0.9, fog: false, depthWrite: false });
 const ring80 = new THREE.Mesh(new THREE.TorusGeometry(MR + 16, 0.32, 6, 900), ringMat('#4fe08a')); marsG.add(ring80);
 const ring57 = new THREE.Mesh(new THREE.TorusGeometry(MR + 11.4, 0.32, 6, 900), ringMat('#ff4a3a')); marsG.add(ring57);
-const tagLabel = (txt, col) => { const t = canvasTex(512, 136, (g) => { g.fillStyle = 'rgba(10,12,22,0.82)'; g.beginPath(); g.roundRect(4, 4, 504, 128, 30); g.fill(); g.strokeStyle = col; g.lineWidth = 9; g.stroke(); g.fillStyle = col; g.textAlign = 'center'; g.font = '66px "Archivo Black"'; g.fillText(txt, 256, 92); });
+const tagLabel = (txt, col) => { const t = canvasTex(512, 136, (g) => { g.fillStyle = 'rgba(10,12,22,0.82)'; g.beginPath(); g.roundRect(4, 4, 504, 128, 30); g.fill(); g.strokeStyle = col; g.lineWidth = 9; g.stroke(); g.fillStyle = col; g.textAlign = 'center'; let fs = 66; g.font = fs + 'px "Archivo Black"'; while (g.measureText(txt).width > 470 && fs > 30) { fs -= 2; g.font = fs + 'px "Archivo Black"'; } g.fillText(txt, 256, 68 + fs * 0.36); });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.266), basic({ map: t, transparent: true, depthWrite: false, fog: false })); m.renderOrder = 8; scene.add(m); m.visible = false; return m; };
 const lab80 = tagLabel('SAFE: 80 KM', '#4fe08a'), lab57 = tagLabel('57 KM !', '#ff5a4a');
 
@@ -1148,6 +1148,102 @@ function placeHwacha(f, w) {
   const lb = w.lbl || {}; for (const [m, k] of [[lblPowder, lb.powder], [lblRocket, lb.rocket], [lblFuse, lb.fuse]]) { m.visible = !!k; if (k) { m.position.set(...k.pos); m.quaternion.copy(camera.quaternion); m.scale.setScalar(k.s || 1); } }
 }
 
+// ================= CROOKED PILLAR: construction site on a gentle slope, Ramu's building (grows floor by floor), town neighbours that crack in a quake =================
+// World flags: w.site {k: 0..1 build progress, night: 0..1, quake: 0..1 shake strength, cracks: 0..1, debris: frame quake started, glow: 0..1 on the crooked pillar,
+//   lbl: {slope, angle} each {pos, s}, props: true while it is a construction site}
+const SCX = 18000, SLOPE_DROP = 1.2;
+const siteGY = (xr) => -SLOPE_DROP * Math.max(0, Math.min(1, (xr + 6) / 12));   // ground height, relative x (slopes down towards +x)
+{ const g = new THREE.PlaneGeometry(220, 140, 110, 70).rotateX(-Math.PI / 2), pa = g.attributes.position;
+  for (let i = 0; i < pa.count; i++) pa.setY(i, siteGY(pa.getX(i))); g.computeVertexNormals();
+  const tex = PT.dirtTex(21); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(44, 28);
+  const m = new THREE.Mesh(g, toon({ map: tex, color: '#e8d8b8' })); m.position.set(SCX, 0, 0); m.receiveShadow = true; scene.add(m); }
+// street + sidewalk in front
+{ const road = new THREE.PlaneGeometry(220, 7, 110, 1).rotateX(-Math.PI / 2), pa = road.attributes.position; for (let i = 0; i < pa.count; i++) pa.setY(i, siteGY(pa.getX(i)) + 0.03);
+  road.computeVertexNormals(); const rm = new THREE.Mesh(road, toon({ color: '#5c5f66' })); rm.position.set(SCX, 0, 11); rm.receiveShadow = true; scene.add(rm);
+  const sw = new THREE.PlaneGeometry(220, 1.6, 110, 1).rotateX(-Math.PI / 2), pb = sw.attributes.position; for (let i = 0; i < pb.count; i++) pb.setY(i, siteGY(pb.getX(i)) + 0.12);
+  sw.computeVertexNormals(); const sm = new THREE.Mesh(sw, toon({ color: '#b9b4a8' })); sm.position.set(SCX, 0, 6.9); sm.receiveShadow = true; scene.add(sm); }
+const concM = toon({ color: '#c9c6bf' }), slabM = toon({ color: '#b8b5ae' }), crookM = toon({ color: '#c9c6bf' });
+const winTex = (base, lit) => canvasTex(256, 256, (g) => { g.fillStyle = base; g.fillRect(0, 0, 256, 256); for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const x = 22 + c * 78, y = 30 + r * 112;
+  g.fillStyle = lit ? (((r * 3 + c) * 7) % 5 < 3 ? '#ffd88a' : '#1a1f2e') : '#7fa6c8'; g.fillRect(x, y, 56, 76); g.strokeStyle = '#3a3a44'; g.lineWidth = 6; g.strokeRect(x, y, 56, 76); g.beginPath(); g.moveTo(x + 28, y); g.lineTo(x + 28, y + 76); g.stroke(); } });
+const litOnly = (base) => canvasTex(256, 256, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { if (((r * 3 + c) * 7) % 5 >= 3) continue; g.fillStyle = '#ffd88a'; g.fillRect(22 + c * 78, 30 + r * 112, 56, 76); } });
+function wallMat(base, rx, ry) { const t = winTex(base, false), e = litOnly(base); for (const x of [t, e]) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rx, ry); }
+  const m = toon({ map: t }); m.emissiveMap = e; m.emissive = new THREE.Color('#000000'); return m; }
+const nightMats = [];
+// ---- Ramu's building (relative x 0): ground-floor columns on the slope, slabs at 3/6/9/12 m, walls on floors 2-4 ----
+const RB = new THREE.Group(); RB.position.set(SCX, 0, 0); scene.add(RB);
+const COLS = [[-3.6, -2.6], [0, -2.6], [3.6, -2.6], [-3.6, 2.6], [0, 2.6]];
+for (const [x, z] of COLS) { const yb = siteGY(x), h = 3.0 - yb; mk(new THREE.BoxGeometry(0.5, h, 0.5), concM, [x, yb + h / 2, z], { parent: RB, ink: 0.025 }); }
+// the crooked pillar (front right): base pushed downhill, top at the slab corner
+const CROOK = { base: [3.6 + 0.62, siteGY(4.22), 2.6], top: [3.6, 3.0, 2.6] };
+{ const b = V(...CROOK.base), t = V(...CROOK.top), len = b.distanceTo(t), mid = b.clone().add(t).multiplyScalar(0.5);
+  const m = mk(new THREE.BoxGeometry(0.52, len, 0.52), crookM, [mid.x, mid.y, mid.z], { parent: RB, ink: 0.03 }); m.quaternion.setFromUnitVectors(V(0, 1, 0), t.clone().sub(b).normalize()); }
+const floors = [];   // floor i (0..3): slab at 3+3i, plus (i>0) columns + walls between slabs
+const rbWall = wallMat('#f0d7a8', 3, 1), rbWallSide = wallMat('#f0d7a8', 2, 1); nightMats.push(rbWall, rbWallSide);
+for (let i = 0; i < 4; i++) { const g = new THREE.Group(); RB.add(g); const y = 3 + 3 * i;
+  mk(new THREE.BoxGeometry(8.6, 0.3, 6.6), slabM, [0, y, 0], { parent: g, ink: 0.03 });
+  if (i < 3) { const w = new THREE.Group(); g.add(w); w.name = 'walls';
+    mk(new THREE.BoxGeometry(8.2, 2.7, 0.2), rbWall, [0, y + 1.5, 3.0], { parent: w, ink: 0.02 }); mk(new THREE.BoxGeometry(8.2, 2.7, 0.2), rbWall, [0, y + 1.5, -3.0], { parent: w, ink: 0.02 });
+    for (const sx of [-4.0, 4.0]) mk(new THREE.BoxGeometry(0.2, 2.7, 6.0), rbWallSide, [sx, y + 1.5, 0], { parent: w, ink: 0.02 });
+    const c = new THREE.Group(); g.add(c); c.name = 'cols'; for (const [x, z] of [[-3.9, -2.9], [3.9, -2.9], [-3.9, 2.9], [3.9, 2.9]]) mk(new THREE.BoxGeometry(0.4, 2.7, 0.4), concM, [x, y + 1.5, z], { parent: c, ink: 0.015 }); }
+  else mk(new THREE.BoxGeometry(8.8, 0.6, 6.8), toon({ color: '#d98a5a' }), [0, y + 0.45, 0], { parent: g, ink: 0.03 });
+  floors.push(g); }
+// rebar stubs + scaffolding + site props (only while building)
+const siteProps = new THREE.Group(); scene.add(siteProps); siteProps.position.set(SCX, 0, 0);
+for (const [x, z] of [[-3.9, -2.9], [3.9, -2.9], [-3.9, 2.9], [3.9, 2.9], [0, 2.9], [0, -2.9]]) for (const d of [-0.1, 0.1]) mk(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 5), M.dark, [x + d, 3.7, z + d], { parent: siteProps, ink: 0 });
+{ const pipe = (a, b) => { const A = V(...a), B = V(...b), L = A.distanceTo(B), m = mk(new THREE.CylinderGeometry(0.045, 0.045, L, 6), M.metal, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], { parent: siteProps, ink: 0.008 }); m.quaternion.setFromUnitVectors(V(0, 1, 0), B.sub(A).normalize()); };
+  for (const x of [-4.6, -2.3, 0, 2.3]) { pipe([x, siteGY(x), -3.4], [x, 4.6, -3.4]); } pipe([-4.6, 1.6, -3.4], [2.3, 1.6 - 0.0, -3.4]); pipe([-4.6, 3.6, -3.4], [2.3, 3.6, -3.4]);
+  for (const z of [-3.4, -1, 1.4]) pipe([-4.6, siteGY(-4.6), z], [-4.6, 4.6, z]); }
+for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 3; k++) mk(new THREE.BoxGeometry(0.45, 0.2, 0.22), toon({ color: '#b5502e' }), [-6.8 + j * 0.47, siteGY(-6.8) + 0.1 + k * 0.21, 4.4 + i * 0.25], { parent: siteProps, ink: 0.006 });
+mk(new THREE.SphereGeometry(1.2, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon({ color: '#d8b97a' }), [6.6, siteGY(6.6), 4.6], { parent: siteProps, ink: 0.03 });
+{ const mx = new THREE.Group(); siteProps.add(mx); mx.position.set(-7.6, siteGY(-7.6), 1.2);
+  mk(new THREE.CylinderGeometry(0.55, 0.75, 1.3, 14), toon({ color: '#f08a2a' }), [0, 1.35, 0], { parent: mx, rot: [0, 0, 0.6], ink: 0.03 }); mk(new THREE.BoxGeometry(1.4, 0.5, 0.9), toon({ color: '#3a6ea5' }), [0, 0.45, 0], { parent: mx, ink: 0.03 });
+  for (const sx of [-0.5, 0.5]) mk(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 14), M.dark, [sx, 0.28, 0.5], { parent: mx, rot: [Math.PI / 2, 0, 0], ink: 0.01 }); }
+{ const sign = canvasTex(512, 256, (g) => { g.fillStyle = '#f2c14e'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#1d2026'; for (let i = -2; i < 10; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64 + 32, 0); g.lineTo(i * 64 - 32, 40); g.lineTo(i * 64 - 64, 40); g.fill(); g.beginPath(); g.moveTo(i * 64, 216); g.lineTo(i * 64 + 32, 216); g.lineTo(i * 64 - 32, 256); g.lineTo(i * 64 - 64, 256); g.fill(); }
+    g.textAlign = 'center'; g.font = '62px "Archivo Black"'; g.fillText('CONSTRUCTION', 256, 120); g.font = '52px "Archivo Black"'; g.fillText('SITE', 256, 180); });
+  mk(new THREE.BoxGeometry(2.2, 1.1, 0.08), toon({ map: sign }), [-5.4, siteGY(-5.4) + 1.6, 5.6], { parent: siteProps, ink: 0.015 });
+  for (const sx of [-0.9, 0.9]) mk(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 6), M.metal, [-5.4 + sx, siteGY(-5.4) + 0.6, 5.55], { parent: siteProps, ink: 0 }); }
+// ---- neighbours (they crack) ----
+const crackTex = canvasTex(512, 512, (g) => { const r = RNG(909); g.strokeStyle = '#1d1416'; g.lineCap = 'round';
+  for (let k = 0; k < 7; k++) { let x = 60 + r() * 390, y = 40 + r() * 420; g.lineWidth = 7; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 9; s++) { x += (r() - 0.5) * 70; y += 18 + r() * 40; g.lineTo(x, y); if (r() < 0.3) { g.stroke(); g.lineWidth = Math.max(2, g.lineWidth - 2); g.beginPath(); g.moveTo(x, y); } } g.stroke(); } });
+const neigh = [];
+for (const [xr, z, w, h, d, col, by] of [[-13.5, -0.5, 7, 15, 7, '#a9c6e8', 0], [13.5, -0.5, 7, 12, 7, '#f2b49a', -SLOPE_DROP], [1.5, -15, 11, 19, 6, '#c9b6e0', -0.4], [-24, -2, 7, 10, 7, '#cfe0a8', 0], [24, -2, 6, 14, 7, '#e8d38a', -SLOPE_DROP]]) {
+  const g = new THREE.Group(); g.position.set(SCX + xr, by, z); scene.add(g); const wm = wallMat(col, Math.round(w / 2.8), Math.round(h / 3)); nightMats.push(wm);
+  mk(new THREE.BoxGeometry(w, h, d), [wm, wm, toon({ color: '#8a8a90' }), toon({ color: '#8a8a90' }), wm, wm], [0, h / 2, 0], { parent: g, ink: 0.04 });
+  mk(new THREE.BoxGeometry(w + 0.3, 0.4, d + 0.3), toon({ color: '#6a6a72' }), [0, h + 0.2, 0], { parent: g, ink: 0.02 });
+  const cr = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.92, h * 0.9), basic({ map: crackTex, transparent: true, opacity: 0, depthWrite: false })); cr.position.set(0, h / 2, d / 2 + 0.03); g.add(cr);
+  const deb = Array.from({ length: 10 }, (_, i) => { const r = RNG(300 + i + xr * 7); const m = mk(new THREE.BoxGeometry(0.25 + r() * 0.35, 0.2 + r() * 0.25, 0.25 + r() * 0.3), toon({ color: col }), [0, 0, 0], { parent: g, ink: 0.01 }); m.visible = false;
+    return { m, x0: (r() - 0.5) * w * 0.85, y0: h * (0.3 + r() * 0.65), z0: d / 2 + 0.2, vx: (r() - 0.5) * 1.5, vz: 0.6 + r() * 1.2, t0: r() * 1.5, spin: r() * 6 }; });
+  neigh.push({ g, h, cr, deb, xr }); }
+// trees + lamps along the street
+for (let i = 0; i < 8; i++) { const xr = -26 + i * 8.6, y = siteGY(xr); if (Math.abs(xr) < 6 || (xr > 6 && xr < 19)) continue; mk(cylG(0.12, 0.18, 2.4, 6, 1), M.dark, [SCX + xr, y + 1.2, 8.4], { ink: 0.01 }); mk(new THREE.SphereGeometry(1.1, 12, 8), toon({ color: '#4f8a4a' }), [SCX + xr, y + 3.0, 8.4], { ink: 0.03 }); }
+const lampGlows = [];
+for (const xr of [-9, 8, 18]) { const y = siteGY(xr); mk(new THREE.CylinderGeometry(0.06, 0.08, 4.4, 6), M.dark, [SCX + xr, y + 2.2, 7.4], { ink: 0.01 }); mk(new THREE.BoxGeometry(0.7, 0.12, 0.25), M.dark, [SCX + xr + 0.3, y + 4.4, 7.4], { ink: 0.01 });
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, color: '#ffd88a' })); gl.position.set(SCX + xr + 0.55, y + 4.3, 7.4); gl.renderOrder = 6; scene.add(gl); lampGlows.push(gl); }
+const moon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, color: '#dfe8ff' })); moon.renderOrder = 2; scene.add(moon);
+const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 32), basic({ color: '#f4f1e6', fog: false })); scene.add(moonDisc);
+const lblSlope = tagLabel('GROUND SLOPE', '#ffd166'), lblAngle = tagLabel('PILLAR ANGLE', '#4fe08a');
+for (const m of [lblSlope, lblAngle]) { m.material.depthTest = false; m.renderOrder = 9; }
+const slopeLine = mk(new THREE.BoxGeometry(14, 0.08, 0.08), basic({ color: '#ffd166', fog: false }), [SCX, -0.6, 3.4], { ink: 0, cast: false }); slopeLine.rotation.z = -Math.atan(SLOPE_DROP / 12); slopeLine.visible = false;
+function placeSite(f, w) {
+  const s = w.site; const on = !!s;
+  RB.visible = true; const k = s ? s.k ?? 1 : 1;
+  floors.forEach((g, i) => { const a = Math.max(0, Math.min(1, k * 4 - i)); g.visible = i === 0 || a > 0; g.scale.set(1, i === 0 ? 1 : Math.max(0.001, a), 1);
+    const wl = g.getObjectByName('walls'); if (wl) wl.visible = k >= 0.999 || (i > 0 && a >= 1 && k > 0.7); });
+  if (floors[0]) { const wl = floors[0].getObjectByName('walls'); if (wl) wl.visible = k > 0.5; }
+  siteProps.visible = !!(s && s.props);
+  const night = s ? s.night || 0 : 0; for (const m of nightMats) m.emissive.setRGB(night * 0.9, night * 0.85, night * 0.6);
+  lampGlows.forEach((g) => { g.visible = night > 0.05; g.scale.setScalar(2.2 * night); g.quaternion.copy(camera.quaternion); });
+  moon.visible = moonDisc.visible = night > 0.05; if (night > 0.05) { const p = camera.position.clone().add(V(-120, 160, -320)); moon.position.copy(p); moon.scale.setScalar(90 * night); moon.quaternion.copy(camera.quaternion); moonDisc.position.copy(p); moonDisc.scale.setScalar(12); moonDisc.quaternion.copy(camera.quaternion); }
+  const q = s ? s.quake || 0 : 0, cr = s ? s.cracks || 0 : 0;
+  neigh.forEach((n, i) => { n.g.rotation.set(0.012 * q * Math.sin(f * 1.9 + i), 0, 0.02 * q * Math.sin(f * 1.6 + i * 2)); n.cr.material.opacity = cr;
+    n.deb.forEach((d) => { const t = s && s.debris !== undefined ? (f - s.debris) / 25 - d.t0 : -1; d.m.visible = t > 0; if (t > 0) { const y = Math.max(0.15 - n.g.position.y + siteGY(n.xr), d.y0 - 4.9 * t * t);
+      d.m.position.set(d.x0 + d.vx * t, y, d.z0 + d.vz * Math.min(t, 1.2)); d.m.rotation.set(d.spin * Math.min(t, 1.2), 0, d.spin * 0.7 * Math.min(t, 1.2)); } }); });
+  RB.rotation.set(0, 0, 0.004 * q * Math.sin(f * 1.7));
+  crookM.emissive.set('#ffd166').multiplyScalar(0.55 * (s ? s.glow || 0 : 0));
+  const lb = (s && s.lbl) || {}; for (const [m, v] of [[lblSlope, lb.slope], [lblAngle, lb.angle]]) { m.visible = !!v; if (v) { m.position.set(...v.pos); m.quaternion.copy(camera.quaternion); m.scale.setScalar(v.s || 1); } }
+  slopeLine.visible = !!lb.slope;
+}
+
 // ---------------- props ----------------
 function sandwichModel(bitten) {
   const g = new THREE.Group(); const s = 0.13; const pts = [];
@@ -1339,7 +1435,7 @@ window.renderFrame = (f) => {
   warn.material.color.set(w.alarm > 0.5 ? '#ff3a2a' : '#6a1a14'); redLight.intensity = (w.alarm || 0) * 3.5;
   steps.forEach((m, i) => { const s = w.steps && w.steps[i]; m.visible = !!s; if (s) { m.position.set(s[0], 0.015, s[1]); m.rotation.z = 0; } });
   placeActors(f); placeProps(f); placeFx(f); placeCrumbs(f);
-  placeStorm(f, S.stormAt(f)); placeLM(f, w.lm); placeSkylab(f, w); placeTown(f, w); placeMars(f, w); placeHwacha(f, w); placeMeteors(S.meteorsAt(f));
+  placeStorm(f, S.stormAt(f)); placeLM(f, w.lm); placeSkylab(f, w); placeTown(f, w); placeMars(f, w); placeHwacha(f, w); placeSite(f, w); placeMeteors(S.meteorsAt(f));
   stormWins.forEach((s) => (s.visible = !!w.stormWin)); swMat.color.set('#ffffff').multiplyScalar(1 + 3 * (env.flash || 0));
   drawCW(w.cw || 0, f); sceLever.rotation.x = 1.02 + 1.1 * (w.sce || 0);
   glove.visible = !!w.glove; if (w.glove) { glove.position.set(...w.glove.pos); glove.rotation.set(...(w.glove.rot || [0, 0, 0])); }

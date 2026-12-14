@@ -13,6 +13,7 @@ description: Make this channel's vertical 3D cartoon Shorts of weird true (mostl
   - **Apollo 12 Lightning Twice:** "Try SCE to AUX".
   - **NASA's $400 littering fine:** Skylab fell on Esperance (Hindi).
   - **Mars Climate Orbiter:** NASA lost a $125 million probe to a pounds-vs-metric mix-up (English).
+  - **The Crooked Pillar:** the owner's own moral story, used word for word at their request (fiction, so the title/description never call it a true story). Long pauses in the voice were trimmed on request (66 s -> 54 s).
   - **Hwacha (Korea, 1593):** a wooden cart that fired 100 rocket arrows at once, Battle of Haengju (English). Fact-checked from a viral script: the "82 holes / one soldier / human umbrella" parts were not historical and were dropped.
 - **The channel is USA-based: the audience is mainly in the US.** Write scripts, voiceovers and metadata in English by default, in plain American English (miles/feet alongside km where it helps). Hindi only when the owner asks for it.
 - The owner writes in Hinglish (Roman Hindi). Reply in short, simple Hinglish. Put anything the owner will paste somewhere (scripts, AI Studio instructions, title, description, tags) in separate code blocks, so each has a copy button.

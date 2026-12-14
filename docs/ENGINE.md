@@ -54,6 +54,7 @@ Ready-made looks to copy: `DAY`, `NIGHT` and `ROOM` in `videos/skylab/story.js`,
 | Mars surface (dusk) | `(14000, 0, 0)` | Butterscotch dirt, rocks, mesas, hills; blue-dusk sky preset `DUSK` in the story; `meteorsAt` streaks work here | mars-orbiter |
 | Probe (Mars Climate Orbiter) | anywhere (`w.mco`) | Gold box, single solar wing (`unfold`), dish, thruster `jet`, re-entry `fire` with plume along `trail` | mars-orbiter |
 | Hilltop fort (Korea 1593) | `(16000, 12, 0)` | Plateau at y 12 behind a log palisade (z 0.3), slope down to +z (y 0 at z 60.6), river behind at z < -90 with boats (`w.boats`), pine trees, flags, 40 hwacha carts along z ≈ -2.3 (hero cart 20 has 100 full arrows + a fuse), attacker crowd strips (`w.crowd`), ladders (`w.ladders`), labels (`w.lbl`) | hwacha |
+| Construction site + town | `(18000, 0, 0)` | Ground slopes down toward +x (1.2 m over 12 m). Ramu's building grows floor by floor (`site.k` 0.25 = ground-floor columns + first slab, 1 = finished), its front-right pillar leans uphill (glows with `site.glow`). Scaffolding, bricks, mixer, sign (`site.props`). Neighbour buildings sway, crack and drop debris (`site.quake`, `site.cracks`, `site.debris`), night mode with lit windows, street lamps and moon (`site.night`), labels `site.lbl.slope/angle` | crooked-pillar |
 | Team rooms | `z = 3600`, x = 160 / 200 / 240 / 280 | 160 clean room (probe stand, "POUNDS & INCHES" board), 200 navigation room ("METRIC" board, wall screen `w.navScreen`), 240 lesson room ("ALWAYS CHECK YOUR UNITS!"), 280 dark void with two giant rulers (`w.rulers`) | mars-orbiter |
 
 To make a new place, add a block of geometry to `main.js` before `// ---------------- props`, at its own far-away coordinates. Build it with `tbox(min,max,mat,tile,{ink})`, `mk(geo, mat, pos, {rot, ink, parent})`, `plane(w,h,mat,pos,rot)`, `toon({color|map})`, `basic({...})`, `canvasTex(w,h,(g)=>{draw})`, `RNG(seed)`. Then read your switches from `worldAt` inside `renderFrame`.
@@ -83,6 +84,7 @@ To make a new place, add a block of geometry to `main.js` before `// -----------
   - Mission Control: `ctrl1-3`, `capcom`, `fd` (flight director), `eng` (young engineer).
   - Skylab story: `officer` (bush hat), `nasaA`, `nasaB`, `local1`, `local2` (kid), `host` (radio).
   - Spectators: `pres`, `guard`, `spec1`, `spec2`.
+  - Construction site: `ramu` (labourer, orange head wrap), `engr` (engineer, hard hat, tie), `labor2`, `labor3`, townsfolk `town1`, `town2`.
   - Korea 1593: `joseon`, `joseon2`, `joseon3` (Joseon soldiers, black `jeonrip` hat), `jcmd` (commander, red), `ashi`, `ashi2` (attackers, conical `jingasa` hat).
   - Mars Orbiter: `builder` and `builder2` (yellow hard hat, coverall), `nav` (navigator, headset), `prof` (teacher).
   - Sandwich: `king`, `strong1-3`, `hero`, `heroGen`, `young`, `gus`, `youngMoon`, `young81`, `cook`, `sen1-3`, `official`.
