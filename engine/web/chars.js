@@ -55,6 +55,16 @@ export const OUTFITS = {
   labor3: { body: '#6a8a3a', coverall: true, accent: '#3a2a1a', head: 'wrap', hat: '#f4f1e6', build: 'normal' },
   town1:  { body: '#d9608a', biz: true, tie: '#d9608a', head: 'bald', build: 'normal' },
   town2:  { body: '#5a9ad0', biz: true, tie: '#f2c14e', head: 'bald', glasses: true, build: 'normal' },
+  // Pink cell (1979 jails): inmates in orange, Navy guard, researchers in lab coats, county deputy
+  inmate: { body: '#f07a2a', coverall: true, accent: '#1d2026', head: 'buzz', hat: '#2a2220', build: 'strong', moustache: true },
+  inmate2:{ body: '#f28a36', coverall: true, accent: '#1d2026', head: 'buzz', hat: '#6a4428', build: 'normal' },
+  inmate3:{ body: '#ec7432', coverall: true, accent: '#1d2026', head: 'bald', build: 'normal', moustache: true },
+  sailor: { body: '#24386a', biz: true, tie: '#1d2026', head: 'sailor', build: 'normal' },
+  sci:    { body: '#ffffff', biz: true, tie: '#c8412f', head: 'buzz', hat: '#5a3a22', glasses: true, moustache: true, build: 'normal' },
+  sci2:   { body: '#ffffff', biz: true, tie: '#3a7fe0', head: 'buzz', hat: '#c9a060', glasses: true, build: 'normal' },
+  swiss1: { body: '#5d7184', coverall: true, accent: '#d23a2e', head: 'buzz', hat: '#3a2a20', build: 'normal' },
+  swiss2: { body: '#5d7184', coverall: true, accent: '#d23a2e', head: 'bald', moustache: true, build: 'strong' },
+  deputy: { body: '#8a7a52', biz: true, tie: '#2a2d33', head: 'cap', hat: '#3a3a2a', moustache: true, build: 'strong' },
 };
 const BUILD = {
   normal: { hr: 92, hy: 150, t0: 238, t1: 430, tw: 62 },
@@ -118,6 +128,19 @@ function headgear(g, o, hx, hy, r, back, t) {
     g.beginPath(); g.roundRect(hx - r * 0.7, hy - r * 1.35, r * 1.4, r * 0.62, 8); g.fill(); g.stroke();
     for (const [dx, dy, rr] of [[-0.45, -1.55, 0.42], [0.05, -1.75, 0.5], [0.5, -1.55, 0.42]]) ell(g, hx + dx * r, hy + dy * r, rr * r, rr * r * 0.9, '#ffffff', 6);
     g.fillStyle = '#ffffff'; g.fillRect(hx - r * 0.66, hy - r * 1.55, r * 1.32, r * 0.5);
+    return;
+  }
+  if (o.head === 'buzz') {                      // short dark hair cap
+    g.save(); g.beginPath(); g.arc(hx, hy, r, 0, Math.PI * 2); g.clip();
+    g.fillStyle = o.hat || '#2a2220'; g.beginPath(); g.ellipse(hx, hy - r * 0.98, r * 1.15, r * 0.62, 0, 0, 7); g.fill();
+    for (const sx of [-1, 1]) g.fillRect(hx + sx * r * 0.86 - (sx > 0 ? r * 0.2 : 0), hy - r * 0.55, r * 0.2, r * 0.5);
+    g.restore(); g.beginPath(); g.arc(hx, hy, r, Math.PI * 1.08, Math.PI * 1.92); g.lineWidth = 7; g.strokeStyle = INK; g.stroke();
+    return;
+  }
+  if (o.head === 'sailor') {                    // white Navy 'dixie cup' cap
+    g.fillStyle = '#ffffff'; g.lineWidth = 6; g.strokeStyle = INK;
+    g.beginPath(); g.moveTo(hx - r * 0.62, hy - r * 0.78); g.quadraticCurveTo(hx - r * 0.66, hy - r * 1.5, hx, hy - r * 1.52); g.quadraticCurveTo(hx + r * 0.66, hy - r * 1.5, hx + r * 0.62, hy - r * 0.78); g.closePath(); g.fill(); g.stroke();
+    ell(g, hx, hy - r * 0.8, r * 0.95, r * 0.2, '#ffffff', 6);
     return;
   }
   if (o.head === 'bald') {

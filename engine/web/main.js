@@ -4,6 +4,7 @@ import * as PT from './paint.js';
 import * as TX from './tex.js';
 import { drawChar, drawFx, INK, handPos } from './chars.js';
 import * as S0 from './story.js';
+import { mergeGeometries } from '/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js';
 // optional story hooks default to "nothing" so older story files still run
 const S = { crumbsAt: () => null, crystalsAt: () => null, constellationAt: () => null, macroAt: () => null, stormAt: () => null, meteorsAt: () => null, scopeAt: () => 0, satAt: () => 1.12, ...S0 };
 
@@ -1244,6 +1245,181 @@ function placeSite(f, w) {
   slopeLine.visible = !!lb.slope;
 }
 
+// ================= PINK CELL: a 1979 jail corridor at (20000, 0, 0) =================
+// Corridor along x (floor z 0..5.5, ceiling y 3.4). Back cells (interior z -3.2..0, bars at the wall line z = 0) at cx = 4.4*i, i = 0..6:
+//   cell 0 = "U.S. NAVY JAIL, SEATTLE 1979" (hero, clock on the wall at x 2.2, calendar + incident board at x -2.4, paint table at x -5.3), cell 4 = "SAN JOSE" (clock inside).
+// Front cells (interior z 5.5..8.7) at cx = 0 ("PINK ROOM") and 4 ("GREY ROOM"): the Swiss study.
+// World flags: w.jail { cells:[7 pink amounts 0..1], front: pink amount of the pink room, heroWipe: 0..1 roller wipe on cell 0 back wall (undefined = off),
+//   doors:{b0,b4,f0,f1} open 0..1, clockA / clockB: minutes shown, ringA / ringB: {m: minutes, col} highlight wedge, cal: month float (0 = MARCH 1979, fraction = page flipping),
+//   mix: 0..1 bucket white -> pink, stir: angle, can:{pos, tilt, pour}, meter:{pos, k, s}, tear: 0..1, tearAt: frame, lbl:{key:{pos,s}} }
+const JX = 20000;
+const PINK_C = new THREE.Color('#ff8db0'), WHITE_C = new THREE.Color('#ece7dc'), GREY_C = new THREE.Color('#a3a7ad');
+const jailWall = toon({ color: '#e8e1d0', emissive: '#2a261e' }), jailGreen = toon({ color: '#5f8a76' }), barM = toon({ color: '#5a606b' }), benchM = toon({ color: '#7a6a58' });
+{ const tileTex = canvasTex(256, 256, (g) => { g.fillStyle = '#a4ad9f'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#c3c9b8'; g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128);
+    g.strokeStyle = '#7a8476'; g.lineWidth = 3; g.strokeRect(0, 0, 256, 256); g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 256); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke(); });
+  tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(46 / 1.5, 13.6 / 1.5);
+  plane(46, 13.6, toon({ map: tileTex }), [JX + 13, 0, 2.7], [-Math.PI / 2, 0, 0]);
+  plane(46, 13.6, basic({ color: '#b8b2a4' }), [JX + 13, 3.4, 2.7], [Math.PI / 2, 0, 0], { recv: false });
+  for (let x = -8; x <= 34; x += 4.4) { mk(new THREE.BoxGeometry(1.5, 0.07, 0.3), basic({ color: '#fffbea' }), [JX + x, 3.36, 2.75], { ink: 0.01, cast: false }); } }
+// bars: merged cylinders (+ a slightly fatter back-face copy as ink)
+function barsMesh(xs, cross, yTop, pos, parent) {
+  const gs = [], gi = [], r = 0.035, ri = 0.047;
+  for (const x of xs) { const a = new THREE.CylinderGeometry(r, r, yTop, 8); a.translate(x, yTop / 2, 0); gs.push(a); const b = new THREE.CylinderGeometry(ri, ri, yTop + 0.02, 8); b.translate(x, yTop / 2, 0); gi.push(b); }
+  for (const [x0, x1, y] of cross) { const L = x1 - x0; const a = new THREE.CylinderGeometry(r * 1.2, r * 1.2, L, 8); a.rotateZ(Math.PI / 2); a.translate((x0 + x1) / 2, y, 0); gs.push(a); const b = new THREE.CylinderGeometry(ri * 1.15, ri * 1.15, L + 0.02, 8); b.rotateZ(Math.PI / 2); b.translate((x0 + x1) / 2, y, 0); gi.push(b); }
+  const g = new THREE.Group(); g.position.set(...pos); (parent || scene).add(g);
+  const m = new THREE.Mesh(mergeGeometries(gs), barM); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  const ink = new THREE.Mesh(mergeGeometries(gi), inkMat); ink.userData.ink = true; g.add(ink); return g;
+}
+const signTex = (l1, l2, bg = '#1f3a2e') => canvasTex(1024, 224, (g) => { g.fillStyle = bg; g.fillRect(0, 0, 1024, 224); g.strokeStyle = '#efe6cf'; g.lineWidth = 10; g.strokeRect(14, 14, 996, 196);
+  g.fillStyle = '#efe6cf'; g.textAlign = 'center'; g.font = (l2 ? 92 : 110) + 'px "Archivo Black"'; g.fillText(l1, 512, l2 ? 112 : 150); if (l2) { g.font = '62px "Archivo Black"'; g.fillText(l2, 512, 186); } });
+const cellMats = [], frontMats = [], doors = {};
+function cellRoom(cx, side, mat, key, sign) {          // side +1: back row (opens toward +z at z = 0), -1: front row (opens toward -z at z = 5.5)
+  const z0 = side > 0 ? 0 : 5.5, zb = side > 0 ? -3.2 : 8.7, s = side, rotB = side > 0 ? 0 : Math.PI;
+  plane(3.2, 3.4, mat, [JX + cx, 1.7, zb + s * 0.01], [0, rotB, 0]);                                  // back wall
+  plane(3.2, 3.4, mat, [JX + cx - 1.59, 1.7, (z0 + zb) / 2], [0, Math.PI / 2, 0]);                    // left wall
+  plane(3.2, 3.4, mat, [JX + cx + 1.59, 1.7, (z0 + zb) / 2], [0, -Math.PI / 2, 0]);                   // right wall
+  tbox([JX + cx - 1.6, 2.7, Math.min(z0, z0 - s * 0.2)], [JX + cx + 1.6, 3.4, Math.max(z0, z0 - s * 0.2)], jailWall, 2, { ink: 0.015 });   // strip above the bars
+  const fx = [0.75, 1.05, 1.35].flatMap((d) => [-d, d]);
+  barsMesh(fx, [[-1.6, -0.6, 0.12], [0.6, 1.6, 0.12], [-1.6, -0.6, 2.6], [0.6, 1.6, 2.6]], 2.7, [JX + cx, 0, z0 - s * 0.1]);
+  const d = barsMesh([-0.45, -0.15, 0.15, 0.45], [[-0.6, 0.6, 0.12], [-0.6, 0.6, 1.0], [-0.6, 0.6, 2.6]], 2.68, [JX + cx, 0, z0 + s * 0.05]);
+  mk(new THREE.BoxGeometry(0.16, 0.24, 0.1), barM, [-0.62, 1.1, 0], { parent: d, ink: 0.01 }); doors[key] = { g: d, cx, s };
+  if (sign) { const sw = side > 0 ? 3.0 : 1.7, sx = side > 0 ? 0 : (key === 'f0' ? 1.0 : -1.0); plane(sw, sw * 0.207, basic({ map: sign }), [JX + cx + sx, 3.05, z0 + s * 0.012], [0, rotB, 0], { recv: false }); }
+}
+for (let i = 0; i < 7; i++) { const m = toon({ color: '#ece7dc' }); cellMats.push(m);
+  cellRoom(4.4 * i, 1, m, 'b' + i, i === 0 ? signTex('U.S. NAVY JAIL', 'SEATTLE  ·  1979') : i === 4 ? signTex('COUNTY JAIL', 'SAN JOSE, CALIF.') : null); }
+for (let i = 0; i < 2; i++) { const m = toon({ color: i ? '#a3a7ad' : '#ece7dc' }); frontMats.push(m); cellRoom(4.0 * i, -1, m, 'f' + i, signTex(i ? 'GREY ROOM' : 'PINK ROOM', null, i ? '#3a3f48' : '#7a2a48')); }
+// corridor walls between cells (back row), ends, front row
+const backSegs = [[-10, -1.6]]; for (let i = 0; i < 6; i++) backSegs.push([4.4 * i + 1.6, 4.4 * i + 2.8]); backSegs.push([28, 36]);
+for (const [a, b] of backSegs) { tbox([JX + a, 0, -3.4], [JX + b, 3.4, 0], jailWall, 2, { ink: 0.02 }); tbox([JX + a, 0, 0], [JX + b, 1.05, 0.03], jailGreen, 2, { ink: 0.006 }); }
+for (const [a, b] of [[-10, -1.6], [1.6, 2.4], [5.6, 36]]) { tbox([JX + a, 0, 5.5], [JX + b, 3.4, 8.9], jailWall, 2, { ink: 0.02 }); tbox([JX + a, 0, 5.47], [JX + b, 1.05, 5.5], jailGreen, 2, { ink: 0.006 }); }
+tbox([JX - 10.4, 0, -3.4], [JX - 10, 3.4, 8.9], jailWall, 2, { ink: 0.02 }); tbox([JX + 36, 0, -3.4], [JX + 36.4, 3.4, 8.9], jailWall, 2, { ink: 0.02 });
+for (const cx of [0, 17.6]) tbox([JX + cx - 1.5, 0, -3.2], [JX + cx + 1.5, 0.45, -2.72], benchM, 2, { ink: 0.015 });     // benches
+for (const cx of [0, 4]) tbox([JX + cx - 1.5, 0, 8.22], [JX + cx + 1.5, 0.45, 8.7], benchM, 2, { ink: 0.015 });
+for (let i = 0; i < 7; i++) mk(new THREE.SphereGeometry(0.16, 14, 8), basic({ color: '#fff2c8' }), [JX + 4.4 * i, 3.3, -1.6], { ink: 0.012, cast: false });
+// clocks
+const clockTex = canvasTex(256, 256, (g) => { g.fillStyle = '#fbf8ef'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.strokeStyle = '#1d2026';
+  for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2, r0 = k % 5 ? 112 : 100; g.lineWidth = k % 5 ? 3 : 7; g.beginPath(); g.moveTo(128 + Math.sin(a) * r0, 128 - Math.cos(a) * r0); g.lineTo(128 + Math.sin(a) * 120, 128 - Math.cos(a) * 120); g.stroke(); }
+  g.fillStyle = '#1d2026'; g.font = '44px "Archivo Black"'; g.textAlign = 'center'; [['12', 0, -72], ['3', 74, 0], ['6', 0, 76], ['9', -74, 0]].forEach(([t, x, y]) => g.fillText(t, 128 + x, 128 + y + 16)); });
+function makeClock(pos, r) {
+  const g = new THREE.Group(); g.position.set(...pos); scene.add(g);
+  mk(new THREE.CircleGeometry(r, 40), basic({ map: clockTex }), [0, 0, 0.01], { parent: g, ink: 0, cast: false });
+  mk(new THREE.TorusGeometry(r, r * 0.09, 8, 40), toon({ color: '#2a2d33' }), [0, 0, 0.02], { parent: g, ink: 0, cast: false });
+  const hand = (len, wd, z) => { const p = new THREE.Group(); p.position.z = z; g.add(p); mk(new THREE.BoxGeometry(wd, len, 0.01), basic({ color: '#1d2026' }), [0, len * 0.42, 0], { parent: p, ink: 0, cast: false }); return p; };
+  const wedge = new THREE.Mesh(new THREE.CircleGeometry(r * 0.9, 4, 0, 0.1), basic({ color: '#4fe08a', transparent: true, opacity: 0.5, depthWrite: false })); wedge.position.z = 0.015; g.add(wedge);
+  const hr = hand(r * 0.55, r * 0.09, 0.025), mn = hand(r * 0.85, r * 0.06, 0.03);
+  mk(new THREE.CircleGeometry(r * 0.07, 12), basic({ color: '#c8412f' }), [0, 0, 0.035], { parent: g, ink: 0, cast: false });
+  return { g, hr, mn, wedge, key: '', r };
+}
+const clockA = makeClock([JX + 2.2, 2.05, 0.04], 0.36), clockB = makeClock([JX + 17.6, 2.62, -3.16], 0.3);
+function setClock(c, min, ring) {
+  c.mn.rotation.z = -min / 60 * Math.PI * 2; c.hr.rotation.z = -min / 720 * Math.PI * 2;
+  const L = ring ? Math.min(1, ring.m / 60) * Math.PI * 2 : 0, key = ring ? Math.round(L * 60) + ring.col : '';
+  c.wedge.visible = L > 0.01; if (c.wedge.visible && key !== c.key) { c.wedge.geometry.dispose(); c.wedge.geometry = new THREE.CircleGeometry(c.r * 0.9, 48, Math.PI / 2 - L, L); c.wedge.material.color.set(ring.col); c.key = key; }
+}
+// calendar + incident board (wall left of cell 0)
+const MONTHS = ['MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+const jCalCanvas = (m) => { const c = document.createElement('canvas'); c.width = 256; c.height = 300; const g = c.getContext('2d');
+  g.fillStyle = '#fbf8ef'; g.fillRect(0, 0, 256, 300); g.fillStyle = '#c8412f'; g.fillRect(0, 0, 256, 92); g.fillStyle = '#ffffff'; g.textAlign = 'center';
+  let fs = 46; g.font = fs + 'px "Archivo Black"'; const t = MONTHS[Math.max(0, Math.min(9, m))]; while (g.measureText(t).width > 236) { fs -= 2; g.font = fs + 'px "Archivo Black"'; } g.fillText(t, 128, 52); g.font = '28px "Archivo Black"'; g.fillText('1979', 128, 84);
+  g.strokeStyle = '#9aa0aa'; g.lineWidth = 2; for (let r = 0; r < 5; r++) for (let k = 0; k < 7; k++) g.strokeRect(10 + k * 33.7, 104 + r * 37, 33.7, 37);
+  g.fillStyle = '#2a2d33'; g.font = '17px "Archivo Black"'; for (let d = 1; d <= 31; d++) { const k = (d + 2 + m) % 7, r = Math.floor((d + 2 + m) / 7); if (r < 5) g.fillText(String(d), 27 + k * 33.7, 128 + r * 37); }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; };
+const jCalTex = MONTHS.map((_, i) => jCalCanvas(i));
+const calBase = plane(0.78, 0.92, basic({ map: jCalTex[0] }), [JX - 2.45, 2.12, 0.035], [0, 0, 0], { recv: false });
+const calFlipP = new THREE.Group(); calFlipP.position.set(JX - 2.45, 2.58, 0.045); scene.add(calFlipP);
+const calFlip = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.92).translate(0, -0.46, 0), basic({ map: jCalTex[0], side: THREE.DoubleSide })); calFlipP.add(calFlip);
+mk(new THREE.BoxGeometry(0.82, 0.06, 0.04), toon({ color: '#2a2d33' }), [JX - 2.45, 2.6, 0.05], { ink: 0.006, cast: false });
+const boardTex = canvasTex(384, 256, (g) => { g.fillStyle = '#1d2a22'; g.fillRect(0, 0, 384, 256); g.strokeStyle = '#c9a46a'; g.lineWidth = 14; g.strokeRect(7, 7, 370, 242);
+  g.fillStyle = '#f4efe0'; g.textAlign = 'center'; g.font = '30px "Archivo Black"'; g.fillText('VIOLENT', 192, 58); g.fillText('INCIDENTS', 192, 94); g.fillStyle = '#4fe08a'; g.font = '130px "Archivo Black"'; g.fillText('0', 192, 226); });
+const board = plane(0.9, 0.6, basic({ map: boardTex }), [JX - 2.45, 1.28, 0.035], [0, 0, 0], { recv: false });
+// paint table, gallon bucket, pint can, pour stream
+tbox([JX - 6.1, 0.84, 1.55], [JX - 4.5, 0.92, 2.45], M.wood, 1, { ink: 0.012 });
+for (const [x, z] of [[-6.0, 1.62], [-4.6, 1.62], [-6.0, 2.38], [-4.6, 2.38]]) tbox([JX + x - 0.04, 0, z - 0.04], [JX + x + 0.04, 0.84, z + 0.04], M.darkWood, 1, { ink: 0.006 });
+const canLabel = (l1, l2, col) => canvasTex(512, 160, (g) => { g.fillStyle = '#e9e6df'; g.fillRect(0, 0, 512, 160); g.fillStyle = col; g.fillRect(128, 0, 256, 160); g.fillStyle = '#ffffff'; g.textAlign = 'center';
+  g.font = '58px "Archivo Black"'; g.fillText(l1, 256, 72); g.font = '40px "Archivo Black"'; g.fillText(l2, 256, 128); });
+const bucket = new THREE.Group(); bucket.position.set(JX - 5.05, 0.92, 2.0); scene.add(bucket);
+{ const body = mk(new THREE.CylinderGeometry(0.17, 0.15, 0.3, 32, 1, true), toon({ map: canLabel('WHITE', '1 GALLON', '#8a96a8'), side: THREE.DoubleSide }), [0, 0.15, 0], { parent: bucket, ink: 0.008, rot: [0, Math.PI, 0] });
+  mk(new THREE.CircleGeometry(0.15, 24), M.metal, [0, 0.005, 0], { parent: bucket, rot: [-Math.PI / 2, 0, 0], ink: 0 });
+  mk(new THREE.TorusGeometry(0.17, 0.012, 6, 32), M.metal, [0, 0.3, 0], { parent: bucket, rot: [Math.PI / 2, 0, 0], ink: 0.004 });
+  mk(new THREE.TorusGeometry(0.17, 0.008, 6, 24, Math.PI), M.dark, [0, 0.3, 0], { parent: bucket, rot: [0, 0, 0], ink: 0.003 }); }
+const paintCanvas = document.createElement('canvas'); paintCanvas.width = paintCanvas.height = 256; const paintG = paintCanvas.getContext('2d'); const paintTex = new THREE.CanvasTexture(paintCanvas); paintTex.colorSpace = THREE.SRGBColorSpace; let paintKey = '';
+const paintTop = mk(new THREE.CircleGeometry(0.162, 40), basic({ map: paintTex }), [0, 0.27, 0], { parent: bucket, rot: [-Math.PI / 2, 0, 0], ink: 0, cast: false });
+function drawPaint(k) { const g = paintG, base = WHITE_C.clone().lerp(PINK_C, Math.min(1, Math.max(0, (k - 0.15) / 0.75))); g.fillStyle = '#' + base.getHexString(THREE.SRGBColorSpace); g.fillRect(0, 0, 256, 256);
+  const a = Math.sin(Math.PI * Math.min(1, k)) * (k < 0.15 ? k / 0.15 : 1); if (a > 0.01) { g.save(); g.globalAlpha = Math.min(1, a); g.strokeStyle = '#d42a44'; g.lineCap = 'round';
+    for (let arm = 0; arm < 3; arm++) { g.lineWidth = 16 - arm * 3; g.beginPath(); for (let t = 0; t < 1; t += 0.02) { const ang = arm * 2.1 + t * 7, rr = 12 + t * 105 * Math.min(1, k * 3 + 0.3); const x = 128 + Math.cos(ang) * rr, y = 128 + Math.sin(ang) * rr; t === 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); } g.restore(); }
+  g.globalAlpha = 0.35; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(92, 80, 46, 18, -0.5, 0, 7); g.fill(); g.globalAlpha = 1; paintTex.needsUpdate = true; }
+drawPaint(0);
+const pintCan = new THREE.Group(); scene.add(pintCan);
+mk(new THREE.CylinderGeometry(0.072, 0.072, 0.11, 24), toon({ map: canLabel('RED', '1 PINT', '#c8283a') }), [0, 0.055, 0], { parent: pintCan, rot: [0, Math.PI, 0], ink: 0.006 });
+mk(new THREE.CircleGeometry(0.066, 20), basic({ color: '#c41f34' }), [0, 0.111, 0], { parent: pintCan, rot: [-Math.PI / 2, 0, 0], ink: 0, cast: false });
+mk(new THREE.TorusGeometry(0.072, 0.007, 6, 24), M.metal, [0, 0.11, 0], { parent: pintCan, rot: [Math.PI / 2, 0, 0], ink: 0.003 });
+const pourStream = mk(new THREE.CylinderGeometry(0.014, 0.01, 1, 10), toon({ color: '#d42a44' }), [0, 0, 0], { ink: 0.004, cast: false }); pourStream.visible = false;
+// strength meter
+const meter = new THREE.Group(); scene.add(meter);
+mk(new THREE.BoxGeometry(0.34, 1.34, 0.08), toon({ color: '#2a2d33' }), [0, 0.67, 0], { parent: meter, ink: 0.012 });
+const meterFill = new THREE.Group(); meterFill.position.set(0, 0.05, 0.045); meter.add(meterFill);
+const meterFillM = basic({ color: '#4fe08a' }); mk(new THREE.BoxGeometry(0.24, 1.24, 0.02), meterFillM, [0, 0.62, 0], { parent: meterFill, ink: 0, cast: false });
+// San Jose: scratched paint overlay + falling flakes
+const tearCanvas = document.createElement('canvas'); tearCanvas.width = 512; tearCanvas.height = 544; const tearG = tearCanvas.getContext('2d'); const tearTex = new THREE.CanvasTexture(tearCanvas); tearTex.colorSpace = THREE.SRGBColorSpace; let tearKey = -1;
+const tearMarks = Array.from({ length: 22 }, (_, i) => { const r = RNG(4400 + i); return { x: 70 + (i % 11) * 36 + r() * 14, y: 40 + r() * 230, w: 34 + r() * 30, h: 90 + r() * 170, a: (r() - 0.5) * 0.5, t: r() }; });
+function drawTear(k) { const g = tearG; g.clearRect(0, 0, 512, 544);
+  for (const m of tearMarks) { if (m.t > k) continue; g.save(); g.translate(m.x, m.y); g.rotate(m.a);
+    for (let c = 0; c < 3; c++) { const x0 = -m.w / 2 + c * (m.w / 3), wd = m.w / 4.2, hh = m.h * (0.75 + 0.25 * ((c * 7) % 3) / 2);
+      g.fillStyle = '#8e8e88'; g.beginPath(); g.moveTo(x0, 0); for (let s2 = 1; s2 <= 5; s2++) g.lineTo(x0 + (s2 % 2) * 3, (hh * s2) / 5); g.lineTo(x0 + wd * 0.5, hh + 8); g.lineTo(x0 + wd, hh);
+      for (let s2 = 5; s2 >= 0; s2--) g.lineTo(x0 + wd - (s2 % 2) * 3, (hh * s2) / 5); g.closePath(); g.fill(); g.strokeStyle = '#4a3a40'; g.lineWidth = 3; g.stroke(); }
+    g.restore(); }
+  tearTex.needsUpdate = true; }
+const tearPlane = plane(3.2, 3.4, basic({ map: tearTex, transparent: true, depthWrite: false }), [JX + 17.6, 1.7, -3.175], [0, 0, 0], { recv: false }); tearPlane.visible = false;
+const flakeM = toon({ color: '#ff8db0', emissive: '#51283a', side: THREE.DoubleSide });
+const flakes = Array.from({ length: 34 }, (_, i) => { const r = RNG(5100 + i); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2 + r() * 0.12, 0.12 + r() * 0.08), flakeM); m.visible = false; scene.add(m);
+  return { m, x: 16.4 + r() * 2.4, y: 0.9 + r() * 1.5, t0: r() * 2.4, vz: 0.3 + r() * 0.9, sp: 2 + r() * 5, ph: r() * 6 }; });
+// hero cell: pink paint-roller wipe on the back wall
+const wipe = new THREE.Mesh(new THREE.PlaneGeometry(3.18, 3.38).translate(1.59, 0, 0), toon({ color: '#ff8db0', emissive: '#51283a' })); wipe.position.set(JX - 1.59, 1.7, -3.18); wipe.receiveShadow = true; scene.add(wipe); wipe.visible = false;
+const wipeEdge = mk(new THREE.BoxGeometry(0.05, 3.38, 0.01), toon({ color: '#ff6f9a' }), [0, 1.7, -3.17], { ink: 0, cast: false }); wipeEdge.visible = false;
+// hand props for this story
+const roller = new THREE.Group(); scene.add(roller);
+{ mk(cylG(0.016, 0.016, 0.42, 8, 1), M.dark, [0, 0.21, 0], { parent: roller, ink: 0.004 }); mk(new THREE.BoxGeometry(0.02, 0.02, 0.16), M.metal, [0, 0.42, 0.0], { parent: roller, ink: 0.003 });
+  mk(cylG(0.05, 0.05, 0.26, 16, 1), toon({ color: '#ff8db0' }), [0, 0.47, 0], { parent: roller, rot: [0, 0, Math.PI / 2], ink: 0.006 }); }
+const mug = new THREE.Group(); scene.add(mug);
+{ mk(cylG(0.045, 0.04, 0.1, 16, 1), M.white, [0, 0.05, 0], { parent: mug, ink: 0.005 }); mk(new THREE.TorusGeometry(0.028, 0.008, 6, 12), M.white, [0.05, 0.05, 0], { parent: mug, ink: 0.003 });
+  mk(new THREE.CircleGeometry(0.04, 14), basic({ color: '#4a2a1a' }), [0, 0.095, 0], { parent: mug, rot: [-Math.PI / 2, 0, 0], ink: 0, cast: false }); }
+const pinkCard = new THREE.Group(); scene.add(pinkCard);
+mk(new THREE.PlaneGeometry(0.26, 0.34), basic({ side: THREE.DoubleSide, map: canvasTex(208, 272, (g) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 208, 272); g.fillStyle = '#ff8db0'; g.fillRect(14, 14, 180, 190); g.fillStyle = '#2a2d33'; g.textAlign = 'center'; g.font = '34px "Archivo Black"'; g.fillText('P-618', 104, 250); }) }), [0, 0.17, 0], { parent: pinkCard, ink: 0.004, cast: false });
+const stopwatch = new THREE.Group(); scene.add(stopwatch);
+{ mk(new THREE.CylinderGeometry(0.07, 0.07, 0.025, 20), M.metal, [0, 0, 0], { parent: stopwatch, rot: [Math.PI / 2, 0, 0], ink: 0.004 }); mk(new THREE.CircleGeometry(0.06, 20), basic({ map: clockTex }), [0, 0, 0.014], { parent: stopwatch, ink: 0, cast: false });
+  mk(new THREE.CylinderGeometry(0.014, 0.014, 0.04, 8), M.metal, [0, 0.085, 0], { parent: stopwatch, ink: 0.003 }); }
+const clipboard = new THREE.Group(); scene.add(clipboard);
+{ mk(new THREE.BoxGeometry(0.26, 0.34, 0.012), toon({ color: '#9a6a3a' }), [0, 0.17, 0], { parent: clipboard, ink: 0.004 });
+  mk(new THREE.PlaneGeometry(0.22, 0.28), basic({ map: canvasTex(176, 224, (g) => { g.fillStyle = '#fbfbf6'; g.fillRect(0, 0, 176, 224); g.fillStyle = '#2a2d33'; g.font = '18px "Archivo Black"'; g.fillText('AGGRESSION', 14, 30);
+    g.fillStyle = '#ff8db0'; g.fillRect(30, 90, 44, 110); g.fillStyle = '#a3a7ad'; g.fillRect(100, 90, 44, 110); g.strokeStyle = '#2a2d33'; g.lineWidth = 3; g.strokeRect(30, 90, 44, 110); g.strokeRect(100, 90, 44, 110); }) }), [0, 0.165, 0.008], { parent: clipboard, ink: 0, cast: false }); }
+const JPROPS = { roller, mug, pinkCard, stopwatch, clipboard };
+// floating labels
+const JL = { rule: tagLabel('MAX 15 MIN', '#ffd166'), bubble: tagLabel('BAKER-MILLER PINK', '#ff8db0'), strength: tagLabel('STRENGTH', '#4fe08a'), america: tagLabel('ALL OVER AMERICA', '#ff8db0'),
+  m15: tagLabel('15 MIN: CALM', '#4fe08a'), m20: tagLabel('20 MIN: ANGRY', '#ffd166'), h3: tagLabel('3 HOURS!', '#ff5a4a'), swiss: tagLabel('SWITZERLAND 2015', '#f4efe0'), nodiff: tagLabel('NO DIFFERENCE', '#ffd166'),
+  pint: tagLabel('1 PINT RED', '#ff5a6a'), gallon: tagLabel('1 GALLON WHITE', '#f4efe0'), months: tagLabel('FOR MONTHS', '#4fe08a') };
+for (const m of Object.values(JL)) { m.material.depthTest = false; m.renderOrder = 9; }
+function placeJail(f, w) {
+  const j = w.jail || {};
+  cellMats.forEach((m, i) => { m.color.copy(WHITE_C).lerp(PINK_C, (j.cells && j.cells[i]) || 0); m.emissive.copy(m.color).multiplyScalar(0.32); });
+  frontMats[0].color.copy(WHITE_C).lerp(PINK_C, j.front || 0); frontMats.forEach((m) => m.emissive.copy(m.color).multiplyScalar(0.32));
+  const wp = j.heroWipe; wipe.visible = wipeEdge.visible = wp !== undefined && wp > 0 && wp < 1.001; if (wipe.visible) { wipe.scale.x = Math.max(0.001, wp); wipeEdge.position.x = JX - 1.59 + 3.18 * wp; wipeEdge.visible = wp < 0.999; }
+  const dr = j.doors || {}; for (const [k, d] of Object.entries(doors)) d.g.position.x = JX + d.cx - 1.2 * (dr[k] || 0);
+  setClock(clockA, j.clockA || 0, j.ringA); setClock(clockB, j.clockB || 0, j.ringB);
+  { const c = j.cal || 0, m = Math.floor(c), fr = c - m; calBase.material.map = jCalTex[Math.min(9, fr > 0.001 ? m + 1 : m)]; calFlip.material.map = jCalTex[Math.min(9, m)]; calFlip.visible = fr > 0.001; calFlipP.rotation.x = -fr * 1.9; calFlipP.scale.set(1, Math.max(0.05, 1 - 0.75 * fr), 1); }
+  { const k = j.mix || 0, key = Math.round(k * 30); if (key !== paintKey) { drawPaint(key / 30); paintKey = key; } paintTop.rotation.z = j.stir || 0; }
+  pintCan.visible = !!j.can; pourStream.visible = false;
+  if (j.can) { pintCan.position.set(...j.can.pos); pintCan.rotation.set(0, 0, j.can.tilt || 0); pintCan.updateMatrixWorld(true);
+    if ((j.can.pour || 0) > 0) { const lip = V(0.075, 0.105, 0).applyMatrix4(pintCan.matrixWorld), y1 = bucket.position.y + 0.27, L = Math.max(0.01, lip.y - y1);
+      pourStream.visible = true; pourStream.position.set(lip.x, y1 + L / 2, lip.z); pourStream.scale.set(j.can.pour, L, j.can.pour); } }
+  meter.visible = !!j.meter; if (j.meter) { meter.position.set(...j.meter.pos); meter.scale.setScalar(j.meter.s || 1); meter.rotation.set(0, Math.atan2(camera.position.x - j.meter.pos[0], camera.position.z - j.meter.pos[2]), j.meter.rz || 0);
+    meterFill.scale.y = Math.max(0.02, j.meter.k); meterFillM.color.set('#ff4a3a').lerp(new THREE.Color('#4fe08a'), j.meter.k); }
+  const tk = j.tear || 0; tearPlane.visible = tk > 0; { const key = Math.round(tk * 60); if (tk > 0 && key !== tearKey) { drawTear(key / 60); tearKey = key; } }
+  flakes.forEach((fl) => { const t = j.tearAt !== undefined ? (f - j.tearAt) / 25 - fl.t0 : -1; fl.m.visible = t > 0;
+    if (t > 0) { const y = Math.max(0.02, fl.y - 1.6 * t * t); const z = -3.1 + fl.vz * Math.min(t, 1.1); fl.m.position.set(JX + fl.x + 0.1 * Math.sin(t * 3 + fl.ph), y, z); const land = y <= 0.021;
+      fl.m.rotation.set(land ? -Math.PI / 2 : fl.sp * t, land ? fl.ph : fl.sp * 0.6 * t, 0); } });
+  const lb = j.lbl || {}; for (const [k, m] of Object.entries(JL)) { const v = lb[k]; m.visible = !!v; if (v) { m.position.set(...v.pos); m.quaternion.copy(camera.quaternion); m.scale.setScalar(Math.max(0.001, v.s ?? 1)); } }
+}
+
 // ---------------- props ----------------
 function sandwichModel(bitten) {
   const g = new THREE.Group(); const s = 0.13; const pts = [];
@@ -1261,7 +1437,7 @@ const tube = new THREE.Group(); scene.add(tube);
 const gavel = new THREE.Group(); scene.add(gavel);
 { mk(cylG(0.018, 0.018, 0.34, 10, 1), M.darkWood, [0, 0.0, 0], { parent: gavel, ink: 0.006 }); mk(cylG(0.055, 0.055, 0.2, 14, 1), M.darkWood, [0, 0.17, 0], { parent: gavel, rot: [0, 0, Math.PI / 2], ink: 0.008 }); }
 const bigCrumb = mk(new THREE.IcosahedronGeometry(0.05, 0), M.crust, [0, 0, 0], { ink: 0.006 });
-const PROPS = { ticket: ticketProp, check: bigCheck, umb0: umbrellas[0], umb1: umbrellas[1], umb2: umbrellas[2], umb3: umbrellas[3], umb4: umbrellas[4], umb5: umbrellas[5], umb6: umbrellas[6], sandwich, tube, gavel, tray, bigCrumb, menu, stampOK };
+const PROPS = { ticket: ticketProp, check: bigCheck, umb0: umbrellas[0], umb1: umbrellas[1], umb2: umbrellas[2], umb3: umbrellas[3], umb4: umbrellas[4], umb5: umbrellas[5], umb6: umbrellas[6], sandwich, tube, gavel, tray, bigCrumb, menu, stampOK, ...JPROPS };
 
 // ---------------- cards ----------------
 const cards = new Map();
@@ -1435,7 +1611,7 @@ window.renderFrame = (f) => {
   warn.material.color.set(w.alarm > 0.5 ? '#ff3a2a' : '#6a1a14'); redLight.intensity = (w.alarm || 0) * 3.5;
   steps.forEach((m, i) => { const s = w.steps && w.steps[i]; m.visible = !!s; if (s) { m.position.set(s[0], 0.015, s[1]); m.rotation.z = 0; } });
   placeActors(f); placeProps(f); placeFx(f); placeCrumbs(f);
-  placeStorm(f, S.stormAt(f)); placeLM(f, w.lm); placeSkylab(f, w); placeTown(f, w); placeMars(f, w); placeHwacha(f, w); placeSite(f, w); placeMeteors(S.meteorsAt(f));
+  placeStorm(f, S.stormAt(f)); placeLM(f, w.lm); placeSkylab(f, w); placeTown(f, w); placeMars(f, w); placeHwacha(f, w); placeSite(f, w); placeJail(f, w); placeMeteors(S.meteorsAt(f));
   stormWins.forEach((s) => (s.visible = !!w.stormWin)); swMat.color.set('#ffffff').multiplyScalar(1 + 3 * (env.flash || 0));
   drawCW(w.cw || 0, f); sceLever.rotation.x = 1.02 + 1.1 * (w.sce || 0);
   glove.visible = !!w.glove; if (w.glove) { glove.position.set(...w.glove.pos); glove.rotation.set(...(w.glove.rot || [0, 0, 0])); }

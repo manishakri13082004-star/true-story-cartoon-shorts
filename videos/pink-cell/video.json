@@ -1,0 +1,76 @@
+{
+  "title": "This Pink Paint Was Supposed to Calm Prisoners (Baker-Miller Pink)",
+  "lang": "en",
+  "voice": "voice.mp3",
+  "fps": 25,
+  "oov": {
+    "schauss": "SH AW S",
+    "bubblegum": "B AH B AH L G AH M"
+  },
+  "hook": [
+    {
+      "text": "PINK JAIL CELL",
+      "start": 0,
+      "end": 2.9
+    },
+    {
+      "text": "STOPS FIGHTS?!",
+      "start": 0.9,
+      "end": 2.9,
+      "color": "white",
+      "marginV": 310
+    }
+  ],
+  "highlight": [
+    "pink",
+    "calm",
+    "angriest",
+    "15",
+    "minutes",
+    "1979",
+    "navy",
+    "jail",
+    "red",
+    "white",
+    "bubblegum",
+    "strength",
+    "rule",
+    "months",
+    "violent",
+    "america",
+    "san",
+    "jose",
+    "longer",
+    "20",
+    "angry",
+    "three",
+    "hours",
+    "tearing",
+    "walls",
+    "decades",
+    "swiss",
+    "difference"
+  ],
+  "display": [
+    [
+      [
+        "nineteen",
+        "seventy-nine"
+      ],
+      "1979"
+    ],
+    [
+      [
+        "fifteen"
+      ],
+      "15"
+    ],
+    [
+      [
+        "twenty"
+      ],
+      "20"
+    ]
+  ],
+  "max_chars": 17
+}

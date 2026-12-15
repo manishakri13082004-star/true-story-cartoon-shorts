@@ -14,6 +14,7 @@ description: Make this channel's vertical 3D cartoon Shorts of weird true (mostl
   - **NASA's $400 littering fine:** Skylab fell on Esperance (Hindi).
   - **Mars Climate Orbiter:** NASA lost a $125 million probe to a pounds-vs-metric mix-up (English).
   - **The Crooked Pillar:** the owner's own moral story, used word for word at their request (fiction, so the title/description never call it a true story). Long pauses in the voice were trimmed on request (66 s -> 54 s).
+  - **The Pink Jail Cell (Baker-Miller pink, 1979):** a jail painted a cell bubblegum pink to calm angry prisoners. Fact-checked from another creator's outline: the Barbie joke, the repaint, the 2-second arm-wrestle and the bench-ripping prisoner were not in the records and were dropped. True twists kept: San Jose found the calm lasted ~15 min and turned to anger after 20 min (TIME, 1981), and a 2015 controlled Swiss study found no difference. Made as a **one-take video (no hard cuts)** at the owner's request; pauses trimmed (55 s -> 46.7 s).
   - **Hwacha (Korea, 1593):** a wooden cart that fired 100 rocket arrows at once, Battle of Haengju (English). Fact-checked from a viral script: the "82 holes / one soldier / human umbrella" parts were not historical and were dropped.
 - **The channel is USA-based: the audience is mainly in the US.** Write scripts, voiceovers and metadata in English by default, in plain American English (miles/feet alongside km where it helps). Hindi only when the owner asks for it.
 - The owner writes in Hinglish (Roman Hindi). Reply in short, simple Hinglish. Put anything the owner will paste somewhere (scripts, AI Studio instructions, title, description, tags) in separate code blocks, so each has a copy button.
@@ -164,6 +165,8 @@ Traps found on this channel (check for them on the stills sheet):
   - Size them for the shot (a ticket at about 0.6 × 0.9 m reads in a medium shot).
   - Re-aim the close-up camera after scaling.
 
+**One-take videos (no hard cuts), when the owner asks "hard cut mat rakhna":** build every beat inside one connected set (a corridor, a street) and move the camera between beats. See `videos/pink-cell/story.js`: the `CAM` key list (frame, position, look point, fov), turned into yaw/pitch with the yaw unwrapped so turns go the short way. Keys marked `'via'` are passed through without stopping (Catmull-Rom); other keys ease in and out. Use whip pans with motion blur (`mbAt`) for big turns, and fast dollies for time jumps ("decades later"). Places and dates go on signs and floating labels instead of cuts. Check the stills between keys too: the camera must never pass through a wall or a character.
+
 Always render a stills contact sheet of about 25 frames (mid-shot plus key beats) and fix what you see before the full render. Show it to the owner only if a choice is needed.
 
 ### 4.5 Sound
@@ -233,7 +236,9 @@ Give three code blocks, Title, Description and Tags, ready to paste.
 | Constellation Urion | 49% | 0:29 / 0:48 | stalled at ~60 |
 | Apollo 12 Lightning | 72.4% | 0:43 / 0:59 | 836 in 8 h, +1 sub |
 | NASA $400 Fine (Skylab, Hindi) | 58.2% | 0:46 / 0:48 | 895 in 11 h, 0 subs, "nasa stories" search |
+| The Crooked Pillar (moral story) | 64.5% | 0:47 / 0:54 (85.5%) | 1,415 in 23 h, 46 likes, 0 comments, 0 shares, +2 subs |
 
+- **Lesson from the Crooked Pillar (channel best so far):** a conflict in the first line ("tear it down right now!") plus the "mocked, then proven right by physics" shape held 85% of the video. It got 0 comments and 0 shares, so pin a yes/no question comment on every upload (e.g. "Would YOU have torn it down? YES or NO"). Don't add a spoken question at the end: it breaks the loop line.
 - **Lesson from Skylab:** viewers who stayed watched about 96% of it, so the story held; the loss is in the first second. That video's frame 0 was a calm handover with no action. Open on motion or impact instead (fireball, crash, bolt).
 - **Advice to give:**
   - Keep the hook formula and the loop.
